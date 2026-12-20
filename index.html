@@ -4757,6 +4757,220 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           <!-- Players Joined List -->
           <div class="rounded-3xl th-card border p-4 sm:p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black uppercase tracking-wider th-text-accent">
+                Players (${players.length})
+              </span>
+              <button
+                type="button"
+                data-action="toggle-lobby-avatar"
+                class="px-2.5 py-1 rounded-xl th-inset border th-border text-[10px] font-extrabold th-text-muted hover:text-white cursor-pointer"
+              >
+                ${state.showLobbyAvatarModal ? "Hide Avatar" : "🎨 Edit Avatar"}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${players
+                .map(
+                  (p) => `
+                <div class="p-2.5 rounded-2xl th-inset border th-border flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${renderAvatarSvg(p.avatar, "w-10 h-10")}
+                    <div class="min-w-0">
+                      <div class="text-xs font-black th-text-main truncate">${escapeHtml(p.name)}</div>
+                      <div class="text-[10px] th-text-subtle font-bold">${p.isHost ? "Host · Ready" : "Player · Ready"}</div>
+                    </div>
+                  </div>
+                  ${p.id === state.game.myPlayerId ? `<span class="px-2 py-0.5 rounded-lg th-pill-gold border text-[9px] font-extrabold uppercase">You</span>` : ""}
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+
+            ${
+              state.showLobbyAvatarModal
+                ? `<div class="pt-2 border-t th-border animate-pop">
+                    ${renderAvatarBuilderWidget({ showNicknameInput: false, headerLabel: "Update Your Character" })}
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <!-- Host Question Series Selector, Timers & Start Controls -->
+          ${
+            isHost
+              ? `<div class="rounded-3xl th-card border p-4 sm:p-5 space-y-3.5 shadow-xl">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-xs font-black uppercase tracking-wider th-text-gold">
+                      📚 Question Series (${state.activeDeck.questions.length} Qs)
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-action="open-ai-studio"
+                        class="px-2.5 py-1 rounded-xl th-pill-gold border text-[10px] font-extrabold cursor-pointer"
+                      >
+                        ✨ AI Studio
+                      </button>
+                      <button
+                        type="button"
+                        data-action="open-importer"
+                        class="px-2.5 py-1 rounded-xl th-inset border th-border text-[10px] font-extrabold th-text-main cursor-pointer"
+                      >
+                        📥 Import JSON
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="flex items-stretch gap-2">
+                    <select
+                      id="lobbyDeckSelect"
+                      class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl th-inset border th-border focus:outline-none text-xs font-bold th-text-main"
+                    >
+                      ${[DEFAULT_DECK, ...state.decks]
+                        .map(
+                          (d) =>
+                            `<option value="${escapeHtml(d.id)}" ${d.id === state.activeDeck.id ? "selected" : ""}>${escapeHtml(
+                              d.title
+                            )} (${d.questions.length} Qs)</option>`
+                        )
+                        .join("")}
+                    </select>
+                    <button
+                      type="button"
+                      data-action="toggle-lobby-deck-manager"
+                      class="shrink-0 px-3 py-2.5 rounded-2xl th-inset border th-border text-xs font-extrabold th-text-muted hover:text-white cursor-pointer"
+                    >
+                      ${state.showLobbyDeckManager ? "Close" : "Manage"}
+                    </button>
+                  </div>
+
+                  ${
+                    state.showLobbyDeckManager
+                      ? `<div class="p-3 rounded-2xl th-inset border th-border space-y-2.5 animate-pop">
+                          <div class="flex items-stretch gap-2">
+                            <input
+                              id="lobbyDeckRenameInput"
+                              type="text"
+                              value="${escapeHtml(state.activeDeck.title)}"
+                              placeholder="Rename series..."
+                              class="flex-1 min-w-0 px-3 py-2 rounded-xl th-card border th-border focus:outline-none text-xs font-bold th-text-main"
+                            />
+                            <button
+                              type="button"
+                              data-action="rename-active-deck"
+                              class="px-3 py-2 rounded-xl th-card border th-border text-[11px] font-extrabold th-text-accent cursor-pointer"
+                            >
+                              Save
+                            </button>
+                            ${
+                              state.activeDeck.id !== DEFAULT_DECK.id
+                                ? `<button
+                                    type="button"
+                                    data-action="delete-active-deck"
+                                    class="px-2.5 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-[11px] font-extrabold text-rose-200 cursor-pointer"
+                                  >
+                                    🗑️
+                                  </button>`
+                                : ""
+                            }
+                          </div>
+                          <div class="max-h-40 overflow-y-auto modal-scroll-area space-y-1.5 pr-1">
+                            ${(state.activeDeck.questions || [])
+                              .map(
+                                (q, idx) => `
+                              <div class="p-2 rounded-xl th-card border th-border flex items-center justify-between gap-2 text-[11px]">
+                                <span class="truncate th-text-main font-semibold">${idx + 1}. ${escapeHtml(q.question)}</span>
+                                <button
+                                  type="button"
+                                  data-action="delete-deck-question"
+                                  data-qindex="${idx}"
+                                  class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-200 font-bold cursor-pointer"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            `
+                              )
+                              .join("")}
+                          </div>
+                        </div>`
+                      : ""
+                  }
+
+                  <!-- Question & Reveal Timer Pills -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div class="space-y-1">
+                      <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Question Timer</span>
+                      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl th-inset border th-border">
+                        ${QUESTION_TIMER_OPTIONS.map(
+                          (opt) => `
+                          <button
+                            type="button"
+                            data-action="set-q-duration"
+                            data-sec="${opt.value}"
+                            data-broadcast="1"
+                            class="py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer ${
+                              state.questionTimer === opt.value ? "th-tab-active" : "th-text-muted"
+                            }"
+                          >
+                            ${opt.label}
+                          </button>
+                        `
+                        ).join("")}
+                      </div>
+                    </div>
+
+                    <div class="space-y-1">
+                      <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Answer Reveal</span>
+                      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl th-inset border th-border">
+                        ${REVEAL_DURATION_OPTIONS.map(
+                          (sec) => `
+                          <button
+                            type="button"
+                            data-action="set-reveal-duration"
+                            data-sec="${sec}"
+                            data-broadcast="1"
+                            class="py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer ${
+                              state.revealDuration === sec ? "th-tab-gold" : "th-text-muted"
+                            }"
+                          >
+                            ${sec}s
+                          </button>
+                        `
+                        ).join("")}
+                      </div>
+                    </div>
+                  </div>
+
+                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl th-inset border th-border cursor-pointer select-none">
+                    <input
+                      id="soloPracticeCheckbox"
+                      type="checkbox"
+                      ${state.allowSoloPractice ? "checked" : ""}
+                      class="w-4 h-4 accent-amber-400 cursor-pointer"
+                    />
+                    <span class="text-xs font-bold th-text-muted">Allow starting solo (test without Player 2)</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    data-action="start-match"
+                    class="w-full py-4 px-4 rounded-2xl ${
+                      canStart ? "th-btn-primary shadow-lg" : "th-inset th-text-muted border th-border opacity-70"
+                    } active:scale-[0.99] font-black text-sm sm:text-base transition cursor-pointer"
+                  >
+                    ${canStart ? `Start Live Duel (${state.activeDeck.questions.length} Qs) →` : "Waiting for Player 2 to Join..."}
+                  </button>
+                </div>`
+              : `<div class="rounded-3xl th-card border p-4 text-center text-xs th-text-muted font-bold">
+                  ⏳ Waiting for the Host to choose a question series &amp; start the duel...
+                </div>`
+          }
+
+          <!-- Series Standings & Match History -->
+          <div class="rounded-3xl th-card border p-4 sm:p-5 space-y-3">
               <span class="text-xs font-black uppercase tracking-wider th-text-gold">
                 📈 Series Standings (${state.seriesMatchesPlayed} ${state.seriesMatchesPlayed === 1 ? "match" : "matches"})
               </span>
