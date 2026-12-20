@@ -1971,6 +1971,7 @@
         options: [],
         audioQuery: "",
         audioUrl: "",
+        audioDebug: "",
         audioPlaying: false,
         numberSpec: null,
         orderingItems: [],
@@ -2100,7 +2101,8 @@
         time: Number.isFinite(customTime) && customTime >= 5 ? Math.min(60, customTime) : 15,
         note,
         audioQuery: item.audioQuery ? String(item.audioQuery).trim() : "",
-        audioUrl: item.audioUrl ? String(item.audioUrl).trim() : ""
+        audioUrl: item.audioUrl ? String(item.audioUrl).trim() : "",
+        audioDebug: item.audioDebug ? String(item.audioDebug).trim() : ""
       };
     }
 
@@ -2464,16 +2466,20 @@
       });
     }
 
-    async function fetchItunesPreviewUrl(query, timeoutMs = 5000) {
+    async function fetchItunesPreviewWithDebug(query, timeoutMs = 5000) {
       const clean = sanitizeItunesQuery(query);
-      if (!clean) return "";
+      if (!clean) {
+        return { url: "", debug: `Empty query (raw: "${String(query || "")}")` };
+      }
 
       const countries = ["US", "GB", "HU"];
       const encodedTerm = encodeURIComponent(clean).replace(/%20/g, "+");
+      const trace = [];
 
       for (const country of countries) {
         const url = `https://itunes.apple.com/search?term=${encodedTerm}&media=music&entity=song&country=${country}&limit=3`;
         let data = null;
+        let fetchNote = "";
 
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -2481,17 +2487,28 @@
           const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
           if (res.ok) {
             data = await res.json();
+            fetchNote = `fetch:ok(n=${Array.isArray(data?.results) ? data.results.length : 0})`;
           } else {
+            fetchNote = `fetch:HTTP_${res.status}`;
             console.warn("[iTunes preview HTTP]", country, res.status, clean);
           }
         } catch (err) {
+          const errName = err && err.name ? err.name : "Err";
+          const errMsg = err && err.message ? err.message : String(err);
+          fetchNote = `fetch:${errName}(${errMsg.slice(0, 40)})`;
           console.warn("[iTunes preview fetch error, trying JSONP]", country, clean, err);
         } finally {
           if (timer) clearTimeout(timer);
         }
 
+        let jsonpNote = "";
         if (!data || !Array.isArray(data.results)) {
           data = await fetchItunesJsonp(url, timeoutMs);
+          if (data && Array.isArray(data.results)) {
+            jsonpNote = `,jsonp:ok(n=${data.results.length})`;
+          } else {
+            jsonpNote = ",jsonp:fail/timeout";
+          }
         }
 
         const results = data && Array.isArray(data.results) ? data.results : [];
@@ -2499,10 +2516,16 @@
           (track) => track && typeof track.previewUrl === "string" && track.previewUrl.length > 0
         );
         if (match) {
-          return String(match.previewUrl);
+          return { url: String(match.previewUrl), debug: `${country}: OK` };
         }
+        trace.push(`${country}[${fetchNote}${jsonpNote}]`);
       }
-      return "";
+      return { url: "", debug: `q="${clean}" | ${trace.join(" ")}` };
+    }
+
+    async function fetchItunesPreviewUrl(query, timeoutMs = 5000) {
+      const res = await fetchItunesPreviewWithDebug(query, timeoutMs);
+      return res.url;
     }
 
     function cleanupConnections() {
@@ -3211,9 +3234,12 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
               "loading",
               `🎵 Looking up 30s iTunes preview ${i + 1}/${audioQuestions.length}...`
             );
-            const previewUrl = await fetchItunesPreviewUrl(q.audioQuery);
-            if (previewUrl) {
-              q.audioUrl = previewUrl;
+            const previewRes = await fetchItunesPreviewWithDebug(q.audioQuery);
+            if (previewRes.url) {
+              q.audioUrl = previewRes.url;
+              q.audioDebug = "";
+            } else {
+              q.audioDebug = previewRes.debug;
             }
             if (i < audioQuestions.length - 1) {
               await new Promise((r) => setTimeout(r, 250));
@@ -3983,6 +4009,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       state.game.options = q.type === "multiple_choice" ? q.options : [];
       state.game.audioQuery = q.audioQuery || "";
       state.game.audioUrl = q.audioUrl || "";
+      state.game.audioDebug = q.audioDebug || "";
       state.game.audioPlaying = false;
       state.game.numberSpec =
         q.type === "number_guess"
@@ -5714,7 +5741,10 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
                       🎵 Listening on Host phone
                     </div>`
                 : g.audioQuery
-                ? `<div class="mt-1 text-[10px] font-bold th-text-muted opacity-80">🎵 No preview found for this track — answer the question normally.</div>`
+                ? `<div class="mt-1 space-y-1">
+                    <div class="text-[10px] font-bold th-text-muted opacity-80">🎵 No preview found for this track — answer the question normally.</div>
+                    <div class="px-2 py-1 rounded-lg th-inset border th-border text-[9px] font-mono text-amber-300/90 break-all">DEBUG: ${escapeHtml(g.audioDebug || ("query=" + g.audioQuery))}</div>
+                  </div>`
                 : ""
             }
             ${
