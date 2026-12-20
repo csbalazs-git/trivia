@@ -552,7 +552,86 @@
         </div>
 
         <!-- Wide Topic Prompt & Count -->
-        <div class="space-y-2.5">
+        <div class="space-y-3">
+          <!-- Custom Series Name & Append Mode -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="geminiSeriesNameInput" class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted mb-1">
+                Series Name (Optional)
+              </label>
+              <input
+                id="geminiSeriesNameInput"
+                type="text"
+                maxlength="42"
+                placeholder="e.g., Friday Movie Night"
+                class="w-full px-3 py-2 rounded-xl th-inset border th-border focus:border-amber-400 focus:outline-none text-xs font-bold th-text-main"
+              />
+            </div>
+            <div class="flex flex-col justify-end">
+              <label class="flex items-center gap-2 px-3 py-2 rounded-xl th-inset border th-border cursor-pointer select-none h-[34px]">
+                <input
+                  id="geminiAppendToggle"
+                  type="checkbox"
+                  class="w-4 h-4 accent-amber-400 cursor-pointer"
+                />
+                <span class="text-[11px] font-extrabold th-text-accent truncate">➕ Append to Active Series</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Language & Difficulty Selectors -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Language</span>
+              <div class="grid grid-cols-2 gap-1 p-1 rounded-xl th-inset border th-border">
+                <button type="button" data-action="set-ai-lang" data-lang="English" class="ai-lang-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-tab-active">English</button>
+                <button type="button" data-action="set-ai-lang" data-lang="Hungarian" class="ai-lang-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Magyar</button>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Difficulty</span>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl th-inset border th-border">
+                <button type="button" data-action="set-ai-diff" data-diff="Easy" class="ai-diff-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Easy</button>
+                <button type="button" data-action="set-ai-diff" data-diff="Medium" class="ai-diff-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-tab-gold">Medium</button>
+                <button type="button" data-action="set-ai-diff" data-diff="Spicy / Hard" class="ai-diff-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Spicy 🔥</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Question-Type Mix Checkboxes -->
+          <div class="space-y-1">
+            <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Question Types</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl th-inset border th-border cursor-pointer select-none text-[11px] font-bold th-text-main">
+                <input id="aiTypeMc" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-400 cursor-pointer" />
+                <span>🎯 4-Choice</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl th-inset border th-border cursor-pointer select-none text-[11px] font-bold th-text-main">
+                <input id="aiTypeNum" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-400 cursor-pointer" />
+                <span>🔢 Number</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl th-inset border th-border cursor-pointer select-none text-[11px] font-bold th-text-main">
+                <input id="aiTypeOrd" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-400 cursor-pointer" />
+                <span>📶 Order</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Quick Topic Preset Chips -->
+          <div class="space-y-1">
+            <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Quick Topics</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-action="apply-ai-topic" data-topic="General trivia for adults: history, science, geography, literature, art, world events, food & drink, pop culture & clever pub-quiz facts" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧠 General Adult Trivia</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="Movies, TV shows, cinema classics, streaming hits & pop culture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🍿 Movies &amp; TV</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="Hungary, Budapest landmarks, Hungarian pop culture, history & food" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungary &amp; Budapest</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="2000s & 2010s music, indie rock, pop anthems & iconic albums" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎵 2000s Music</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="Houseplants, monstera, botanical facts, gardening & nature" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌿 Houseplants</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="World travel, Europe geography, capital cities & famous architecture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">✈️ Travel &amp; Geo</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="Surprise eclectic mix of science, pop culture, food, world records, animals & weird fun facts" class="px-2.5 py-1 rounded-full th-pill-gold border text-[10px] font-extrabold cursor-pointer">🎲 Surprise Mix</button>
+            </div>
+          </div>
+
           <div class="flex items-center justify-between gap-2">
             <label for="geminiTopicsInput" class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">
               Topics / Vibe Prompt
@@ -1838,9 +1917,13 @@
       seenHistory: [],
       geminiStorageMode: "session",
       geminiModel: "gemini-3.1-flash-lite",
+      aiLanguage: "English",
+      aiDifficulty: "Medium",
       isGeneratingAi: false,
       seriesTotals: {},
       seriesMatchesPlayed: 0,
+      matchHistory: [],
+      showLobbyHistory: false,
 
       questionTimer: 0, // 0 = use each question's JSON time (fallback 20s), or override 20 | 30 | 40
       defaultDuration: 20,
@@ -2313,6 +2396,7 @@
           if (parsedSeries && typeof parsedSeries === "object") {
             state.seriesTotals = parsedSeries.totals && typeof parsedSeries.totals === "object" ? parsedSeries.totals : {};
             state.seriesMatchesPlayed = Number(parsedSeries.matchesPlayed) || 0;
+            state.matchHistory = Array.isArray(parsedSeries.history) ? parsedSeries.history.slice(0, 20) : [];
           }
         }
       } catch (e) {}
@@ -2327,7 +2411,8 @@
           STORAGE_SERIES_TOTALS_KEY,
           JSON.stringify({
             totals: state.seriesTotals,
-            matchesPlayed: state.seriesMatchesPlayed
+            matchesPlayed: state.seriesMatchesPlayed,
+            history: state.matchHistory.slice(0, 20)
           })
         );
         localStorage.setItem(
@@ -2659,9 +2744,23 @@
       if (modeSel) modeSel.value = state.geminiStorageMode;
       if (modelSel) modelSel.value = state.geminiModel;
       if (keyInp) keyInp.value = getStoredGeminiApiKey();
+      syncAiStudioOptionButtons();
       updateSeenHistoryCountDom();
       const modal = document.getElementById("aiGeneratorModal");
       if (modal) modal.classList.remove("hidden");
+    }
+
+    function syncAiStudioOptionButtons() {
+      document.querySelectorAll(".ai-lang-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-lang") === state.aiLanguage;
+        btn.classList.toggle("th-tab-active", active);
+        btn.classList.toggle("th-text-muted", !active);
+      });
+      document.querySelectorAll(".ai-diff-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-diff") === state.aiDifficulty;
+        btn.classList.toggle("th-tab-gold", active);
+        btn.classList.toggle("th-text-muted", !active);
+      });
     }
 
     function closeAiStudioModal() {
@@ -2669,8 +2768,14 @@
       if (modal) modal.classList.add("hidden");
     }
 
-    async function callGeminiGenerateQuestions({ apiKey, model, topics, count, excludeLabels, extraAvoidTexts }) {
+    async function callGeminiGenerateQuestions({ apiKey, model, topics, count, language, difficulty, allowedTypes, excludeLabels, extraAvoidTexts }) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const typesList = Array.isArray(allowedTypes) && allowedTypes.length ? allowedTypes : ["multiple_choice", "number_guess", "ordering"];
+      const typesStr = typesList.map((t) => `"${t}"`).join(", ");
+      const langInstruction =
+        language === "Hungarian"
+          ? "Write ALL questions, categories, options, items, units, and notes in natural Hungarian (magyar)."
+          : "Write ALL questions, categories, options, items, units, and notes in English.";
       const exclusionBlock =
         excludeLabels && excludeLabels.length
           ? `\nDo NOT repeat or closely paraphrase any of these previously used questions or answers:\n- ${excludeLabels.slice(-80).join("\n- ")}`
@@ -2680,8 +2785,9 @@
           ? `\nAlso avoid these rejected items:\n- ${extraAvoidTexts.join("\n- ")}`
           : "";
 
-      const prompt = `Create ${count} diverse, engaging medium-difficulty trivia questions tailored for two 34-year-olds from Hungary who love: ${topics}.
-Mix ONLY these 3 question types: "multiple_choice", "number_guess", and "ordering". Do NOT include "scale" or slider/range questions.
+      const prompt = `Create ${count} diverse, engaging ${difficulty}-difficulty trivia questions tailored for players who love: ${topics}.
+${langInstruction}
+Mix ONLY these question types: ${typesStr}. Do NOT include "scale" or slider/range questions.
 Do NOT include hintMin or hintMax fields on "number_guess" questions.
 ${exclusionBlock}${immediateAvoidBlock}
 
@@ -2768,12 +2874,26 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
       const modelSel = document.getElementById("geminiModelSelect");
       const topicsInp = document.getElementById("geminiTopicsInput");
       const countInp = document.getElementById("geminiCountInput");
+      const seriesNameInp = document.getElementById("geminiSeriesNameInput");
+      const appendToggle = document.getElementById("geminiAppendToggle");
       const genBtn = document.getElementById("generateGeminiBtn");
+
+      const allowedTypes = [];
+      if (document.getElementById("aiTypeMc")?.checked) allowedTypes.push("multiple_choice");
+      if (document.getElementById("aiTypeNum")?.checked) allowedTypes.push("number_guess");
+      if (document.getElementById("aiTypeOrd")?.checked) allowedTypes.push("ordering");
+      if (!allowedTypes.length) {
+        setAiGenerationFeedback("error", "❌ Please check at least one question type (4-Choice, Number, or Order).");
+        showToast("Select at least one question type.");
+        return;
+      }
 
       const apiKey = (keyInp ? keyInp.value : getStoredGeminiApiKey()).trim();
       const storageMode = modeSel ? modeSel.value : state.geminiStorageMode;
       const model = modelSel ? modelSel.value : state.geminiModel;
       const topics = (topicsInp ? topicsInp.value : "").trim() || "pop culture, books, movies, houseplants";
+      const customSeriesName = (seriesNameInp ? seriesNameInp.value : "").trim();
+      const shouldAppend = !!(appendToggle && appendToggle.checked);
       const parsedCount = Math.floor(Number(countInp ? countInp.value : 8));
 
       if (!Number.isFinite(parsedCount) || parsedCount < 1 || parsedCount > 50) {
@@ -2829,6 +2949,9 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
             model,
             topics,
             count: needed,
+            language: state.aiLanguage,
+            difficulty: state.aiDifficulty,
+            allowedTypes,
             excludeLabels,
             extraAvoidTexts: rejectedTexts
           });
@@ -2854,20 +2977,35 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
           throw new Error("Could not generate unique questions after deduplication.");
         }
 
-        const newDeck = {
-          id: "ai-deck-" + Date.now(),
-          title: `AI · ${topics.split(",")[0].trim().slice(0, 26)} (${accepted.length} Qs)`,
-          questions: accepted
-        };
+        let targetDeckTitle = "";
+        if (shouldAppend && state.activeDeck && state.activeDeck.id !== DEFAULT_DECK.id) {
+          state.activeDeck.questions = [...state.activeDeck.questions, ...accepted];
+          if (customSeriesName) state.activeDeck.title = customSeriesName;
+          const idx = state.decks.findIndex((d) => d.id === state.activeDeck.id);
+          if (idx >= 0) state.decks[idx] = state.activeDeck;
+          targetDeckTitle = state.activeDeck.title;
+        } else {
+          const baseQuestions =
+            shouldAppend && state.activeDeck ? [...state.activeDeck.questions, ...accepted] : accepted;
+          const newDeck = {
+            id: "ai-deck-" + Date.now(),
+            title: customSeriesName || `AI · ${topics.split(",")[0].trim().slice(0, 24)} (${baseQuestions.length} Qs)`,
+            questions: baseQuestions
+          };
+          state.decks.unshift(newDeck);
+          state.activeDeck = newDeck;
+          targetDeckTitle = newDeck.title;
+        }
 
-        state.decks.unshift(newDeck);
-        state.activeDeck = newDeck;
         recordQuestionsInSeenHistory(accepted);
         savePersistedData();
+        if (state.mode === "host") {
+          broadcastSyncedGameState();
+        }
 
         setAiGenerationFeedback(
           "success",
-          `✅ Success! Added ${accepted.length} unique questions to "${newDeck.title}" and logged them to seen history.`
+          `✅ Success! ${shouldAppend ? "Appended" : "Added"} ${accepted.length} unique ${state.aiDifficulty} questions to "${targetDeckTitle}" and logged them to seen history.`
         );
         showToast(`✅ Generated ${accepted.length} unique questions!`);
         render();
@@ -3249,12 +3387,14 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     function resetSeriesTotals() {
       state.seriesTotals = {};
       state.seriesMatchesPlayed = 0;
+      state.matchHistory = [];
+      state.showLobbyHistory = false;
       savePersistedData();
       if (state.mode === "host") {
         broadcastSyncedGameState();
       }
       playTone(520, 0.08, "sine", 0.04);
-      showToast("🔄 Összesített széria pontszám nullázva!");
+      showToast("🔄 Series totals & match history reset!");
       render();
     }
 
@@ -3514,7 +3654,8 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         revealCountdown: state.game.revealCountdown,
         podiumLeaderboard: state.game.phase === "podium" ? state.game.podiumLeaderboard : [],
         seriesTotals: state.seriesTotals,
-        seriesMatchesPlayed: state.seriesMatchesPlayed
+        seriesMatchesPlayed: state.seriesMatchesPlayed,
+        matchHistory: state.matchHistory.slice(0, 10)
       };
 
       Object.keys(state.hostEngine.connections).forEach((pid) => {
@@ -3757,6 +3898,16 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           wins: (Number(prev.wins) || 0) + (p.score === topScore && topScore > 0 ? 1 : 0)
         };
       });
+
+      const winnerName = ranked.length ? ranked[0].name : "—";
+      state.matchHistory.unshift({
+        id: "m-" + Date.now(),
+        playedAt: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+        deckTitle: state.activeDeck.title || "Custom Quiz",
+        winner: winnerName,
+        players: ranked.map((p) => ({ name: p.name, score: p.score }))
+      });
+      state.matchHistory = state.matchHistory.slice(0, 20);
       savePersistedData();
 
       state.game.phase = "podium";
@@ -3826,16 +3977,33 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       const timeoutHandle = setTimeout(() => {
         if (state.guestClient.connecting) {
           state.guestClient.connecting = false;
-          state.guestClient.errorMsg = `Could not connect to Room "${cleanCode}". Make sure Player 1's room is open on their phone.`;
+          const iceState =
+            state.guestClient.conn && state.guestClient.conn.peerConnection
+              ? state.guestClient.conn.peerConnection.iceConnectionState
+              : "no-peer-connection";
+          state.guestClient.errorMsg = `Timed out connecting to Room "${cleanCode}" (ICE: ${iceState}). On Mac/iPhone, try turning off iCloud Private Relay or switching your iPhone to 4G/5G.`;
           setConnIndicator("Room Not Found", "error");
           render();
         }
-      }, 9500);
+      }, 15000);
 
       state.peer.on("open", (myPeerId) => {
         state.game.myPlayerId = myPeerId;
         const conn = state.peer.connect(PEER_PREFIX + cleanCode, { reliable: true });
         state.guestClient.conn = conn;
+
+        if (conn.peerConnection) {
+          conn.peerConnection.addEventListener("iceconnectionstatechange", () => {
+            const ice = conn.peerConnection.iceConnectionState;
+            if (ice === "failed") {
+              clearTimeout(timeoutHandle);
+              state.guestClient.connecting = false;
+              state.guestClient.errorMsg = `WebRTC ICE failed between devices. Turn off iCloud Private Relay or switch iPhone Wi-Fi ↔ 4G/5G and retry.`;
+              setConnIndicator("ICE Failed", "error");
+              render();
+            }
+          });
+        }
 
         conn.on("open", () => {
           clearTimeout(timeoutHandle);
@@ -3918,6 +4086,9 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       }
       if (typeof incoming.seriesMatchesPlayed === "number") {
         state.seriesMatchesPlayed = incoming.seriesMatchesPlayed;
+      }
+      if (Array.isArray(incoming.matchHistory)) {
+        state.matchHistory = incoming.matchHistory;
       }
 
       if (incoming.phase === "question" && (prevPhase !== "question" || prevQIndex !== incoming.qIndex)) {
@@ -4586,693 +4757,86 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           <!-- Players Joined List -->
           <div class="rounded-3xl th-card border p-4 sm:p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-black uppercase tracking-wider th-text-muted">
-                Players in Arena (${players.length})
+              <span class="text-xs font-black uppercase tracking-wider th-text-gold">
+                📈 Series Standings (${state.seriesMatchesPlayed} ${state.seriesMatchesPlayed === 1 ? "match" : "matches"})
               </span>
-              ${
-                isHost
-                  ? `<button
-                      type="button"
-                      data-action="toggle-lobby-deck-manager"
-                      class="px-2.5 py-1 rounded-xl th-pill-gold border text-[11px] font-extrabold active:scale-95 transition cursor-pointer flex items-center gap-1 max-w-[62%]"
-                    >
-                      <span>📚</span>
-                      <span class="truncate">${escapeHtml(state.activeDeck.title)} (${state.activeDeck.questions.length})</span>
-                      <span>${state.showLobbyDeckManager ? "▲" : "✏️"}</span>
-                    </button>`
-                  : `<span class="text-[11px] font-bold th-text-gold truncate max-w-[55%]">
-                      ${escapeHtml(state.activeDeck.title)} (${state.activeDeck.questions.length} Qs)
-                    </span>`
-              }
-            </div>
-
-            ${
-              isHost && state.showLobbyDeckManager
-                ? `<div class="p-3.5 rounded-2xl th-inset border border-amber-400/50 space-y-3 animate-pop">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-[11px] font-black uppercase tracking-wider th-text-gold">📚 Host Question Bank</span>
-                      <div class="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          data-action="open-ai-studio"
-                          class="px-2 py-1 rounded-lg th-card border text-[10px] font-extrabold th-text-accent cursor-pointer"
-                        >
-                          ✨ AI Studio
-                        </button>
-                        <button
-                          type="button"
-                          data-action="open-importer"
-                          class="px-2 py-1 rounded-lg th-card border text-[10px] font-extrabold th-text-accent cursor-pointer"
-                        >
-                          📥 Import JSON
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Switch Active Question Series -->
-                    <div class="space-y-1">
-                      <label for="lobbyDeckSelect" class="block text-[10px] font-bold uppercase th-text-muted">
-                        Choose Question Series
-                      </label>
-                      <select
-                        id="lobbyDeckSelect"
-                        class="w-full px-3 py-2.5 rounded-xl th-card border focus:outline-none text-xs font-extrabold th-text-main"
-                      >
-                        ${[DEFAULT_DECK, ...state.decks]
-                          .map(
-                            (d) =>
-                              `<option value="${escapeHtml(d.id)}" ${d.id === state.activeDeck.id ? "selected" : ""}>${escapeHtml(
-                                d.title
-                              )} (${d.questions.length} Qs)</option>`
-                          )
-                          .join("")}
-                      </select>
-                    </div>
-
-                    <!-- Rename Active Series -->
-                    <div class="space-y-1">
-                      <label for="lobbyDeckRenameInput" class="block text-[10px] font-bold uppercase th-text-muted">
-                        Series Name
-                      </label>
-                      <div class="flex items-stretch gap-1.5">
-                        <input
-                          id="lobbyDeckRenameInput"
-                          type="text"
-                          maxlength="60"
-                          value="${escapeHtml(state.activeDeck.title)}"
-                          placeholder="Enter series title..."
-                          class="flex-1 min-w-0 px-3 py-2 rounded-xl th-card border focus:outline-none text-xs font-bold th-text-main"
-                        />
-                        <button
-                          type="button"
-                          data-action="rename-active-deck"
-                          class="px-3 py-2 rounded-xl th-btn-gold font-black text-xs active:scale-95 cursor-pointer shrink-0"
-                        >
-                          Rename
-                        </button>
-                        ${
-                          state.activeDeck.id !== DEFAULT_DECK.id
-                            ? `<button
-                                type="button"
-                                data-action="delete-active-deck"
-                                title="Delete entire series"
-                                class="px-2.5 py-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200 font-black text-xs active:scale-95 cursor-pointer shrink-0"
-                              >
-                                🗑️
-                              </button>`
-                            : ""
-                        }
-                      </div>
-                    </div>
-
-                    <!-- Question List with Per-Question Delete -->
-                    <div class="space-y-1.5">
-                      <div class="flex items-center justify-between text-[10px] font-bold uppercase th-text-subtle">
-                        <span>Questions in Series (${state.activeDeck.questions.length})</span>
-                        <span>Answers hidden</span>
-                      </div>
-                      <div class="max-h-48 overflow-y-auto modal-scroll-area space-y-1.5 pr-1">
-                        ${state.activeDeck.questions
-                          .map((q, qIdx) => {
-                            const meta = TYPE_META[q.type] || TYPE_META.multiple_choice;
-                            return `
-                              <div class="p-2.5 rounded-xl th-card border th-border flex items-center justify-between gap-2">
-                                <div class="min-w-0 space-y-0.5">
-                                  <div class="flex items-center gap-1.5">
-                                    <span class="text-[10px] font-black th-text-gold">#${qIdx + 1}</span>
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold border ${meta.badgeClass}">
-                                      ${meta.icon} ${meta.label}
-                                    </span>
-                                    <span class="text-[10px] font-bold th-text-muted truncate">${escapeHtml(q.category || "")}</span>
-                                  </div>
-                                  <div class="text-xs font-semibold th-text-main leading-snug line-clamp-2">
-                                    ${escapeHtml(q.question)}
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  data-action="delete-deck-question"
-                                  data-qindex="${qIdx}"
-                                  aria-label="Delete question ${qIdx + 1}"
-                                  title="Delete question"
-                                  class="w-8 h-8 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 font-black text-xs flex items-center justify-center shrink-0 active:scale-90 cursor-pointer"
-                                >
-                                  🗑️
-                                </button>
-                              </div>
-                            `;
-                          })
-                          .join("")}
-                      </div>
-                    </div>
-                  </div>`
-                : ""
-            }
-
-            <div class="space-y-2">
-              ${players
-                .map(
-                  (p) => `
-                <div class="p-3 rounded-2xl th-inset border ${
-                  p.id === state.game.myPlayerId ? "border-amber-400/60" : "th-border"
-                } flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-3 min-w-0">
-                    ${renderAvatarSvg(p.avatar, "w-11 h-11")}
-                    <div class="min-w-0">
-                      <div class="text-sm font-black th-text-main truncate">
-                        ${escapeHtml(p.name)}
-                        ${p.id === state.game.myPlayerId ? '<span class="text-[10px] th-text-gold ml-1">(You)</span>' : ""}
-                      </div>
-                      <div class="text-[10px] font-bold th-text-accent">
-                        ${p.isHost ? "Host + Player · Ready" : "Connected · Ready"}
-                      </div>
-                    </div>
-                  </div>
-                  ${
-                    p.id === state.game.myPlayerId
-                      ? `<button
-                          type="button"
-                          data-action="toggle-lobby-avatar"
-                          class="px-2.5 py-1.5 rounded-xl th-pill-gold border text-[11px] font-extrabold active:scale-95 transition cursor-pointer shrink-0"
-                        >
-                          ${state.showLobbyAvatarModal ? "Done ✓" : "✏️ Avatar"}
-                        </button>`
-                      : `<span class="th-text-accent text-sm font-black shrink-0">${themeIcon} ✓</span>`
-                  }
-                </div>
-              `
-                )
-                .join("")}
-
-              ${
-                state.showLobbyAvatarModal
-                  ? `<div class="pt-1 animate-pop">
-                      ${renderAvatarBuilderWidget({ showNicknameInput: false, headerLabel: "Customize Your Avatar" })}
-                    </div>`
-                  : ""
-              }
-
-              ${
-                players.length < 2
-                  ? `<div class="p-3 rounded-2xl th-inset border border-dashed th-border text-center text-xs th-text-muted opacity-80">
-                      🌱 Waiting for your partner to tap the invite link...
-                    </div>`
-                  : ""
-              }
-            </div>
-
-            ${
-              isHost
-                ? `<div class="pt-2 space-y-2.5">
-                    <div class="p-2.5 rounded-2xl th-inset border space-y-2">
-                      <div class="flex items-center justify-between gap-1.5">
-                        <div class="flex items-center gap-1.5">
-                          <span class="text-xs">⏱️</span>
-                          <span class="text-[11px] font-extrabold th-text-muted">Question Timer</span>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-end gap-1">
-                          ${QUESTION_TIMER_OPTIONS.map(
-                            (opt) => `
-                            <button
-                              type="button"
-                              data-action="set-q-duration"
-                              data-sec="${opt.value}"
-                              data-broadcast="1"
-                              class="px-2.5 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${
-                                state.questionTimer === opt.value
-                                  ? "th-tab-gold shadow-sm"
-                                  : "th-card th-text-muted hover:text-white"
-                              }"
-                            >
-                              ${opt.label}
-                            </button>
-                          `
-                          ).join("")}
-                        </div>
-                      </div>
-
-                      <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t th-border">
-                        <div class="flex items-center gap-1.5">
-                          <span class="text-xs">👁️</span>
-                          <span class="text-[11px] font-extrabold th-text-muted">Answer Reveal</span>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-end gap-1">
-                          ${REVEAL_DURATION_OPTIONS.map(
-                            (sec) => `
-                            <button
-                              type="button"
-                              data-action="set-reveal-duration"
-                              data-sec="${sec}"
-                              data-broadcast="1"
-                              class="px-2.5 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${
-                                state.revealDuration === sec
-                                  ? "th-tab-active shadow-sm"
-                                  : "th-card th-text-muted hover:text-white"
-                              }"
-                            >
-                              ${sec}s
-                            </button>
-                          `
-                          ).join("")}
-                        </div>
-                      </div>
-                    </div>
-
-                    ${
-                      players.length < 2
-                        ? `<label class="flex items-center justify-between px-3 py-2 rounded-xl th-inset border cursor-pointer">
-                            <span class="text-[11px] font-bold th-text-muted">Allow Solo Practice (1 Player)</span>
-                            <input
-                              id="soloPracticeCheckbox"
-                              type="checkbox"
-                              ${state.allowSoloPractice ? "checked" : ""}
-                              class="w-4 h-4 accent-emerald-400 cursor-pointer"
-                            />
-                          </label>`
-                        : ""
-                    }
-
-                    <button
-                      type="button"
-                      data-action="start-match"
-                      class="w-full py-4 px-5 rounded-2xl ${
-                        canStart
-                          ? "th-btn-primary shadow-lg"
-                          : "th-inset th-text-subtle opacity-60 border th-border"
-                      } active:scale-[0.99] font-black text-base transition cursor-pointer"
-                    >
-                      ${canStart ? `Start Live Duel ${themeIcon}` : "Waiting for Player 2..."}
-                    </button>
-                  </div>`
-                : `<div class="p-3 rounded-2xl th-inset border text-center text-xs font-semibold th-text-muted space-y-1">
-                    <div>All set! Waiting for ${escapeHtml(
-                      (players.find((p) => p.isHost) || { name: "Host" }).name
-                    )} to start the quiz...</div>
-                    <div class="text-[11px] th-text-gold font-bold">
-                      ⏱️ Question Timer: ${state.questionTimer > 0 ? `${state.questionTimer}s` : "JSON Default"} · 👁️ Reveal: ${state.game.revealDuration || state.revealDuration}s
-                    </div>
-                  </div>`
-            }
-          </div>
-        </div>
-      `;
-    }
-
-    function renderQuestionInteractionWidget() {
-      const g = state.game;
-      const locked = g.hasLockedAnswer;
-
-      // 1. MULTIPLE CHOICE
-      if (g.qType === "multiple_choice") {
-        return `
-          <div class="grid grid-cols-1 gap-2.5">
-            ${g.options
-              .map((opt, idx) => {
-                const theme = OPTION_THEMES[idx % 4];
-                const isMyPick = g.mySelectedOption === idx;
-                const dimmed = locked && !isMyPick;
-
-                return `
-                  <button
-                    type="button"
-                    ${locked ? "disabled" : ""}
-                    data-action="pick-mc"
-                    data-index="${idx}"
-                    class="w-full p-3.5 sm:p-4 rounded-2xl border ${theme.bg} ${
-                      isMyPick ? "ring-4 ring-white scale-[1.01]" : ""
-                    } ${
-                      dimmed ? "opacity-40" : ""
-                    } active:scale-[0.98] shadow-lg flex items-center justify-between gap-3 text-left transition cursor-pointer"
-                  >
-                    <div class="flex items-center gap-3 min-w-0">
-                      <span class="w-9 h-9 rounded-xl ${theme.badge} flex items-center justify-center font-black text-base shrink-0">
-                        ${theme.shape}
-                      </span>
-                      <span class="text-sm sm:text-base font-extrabold leading-snug">${escapeHtml(opt)}</span>
-                    </div>
-                    ${isMyPick ? '<span class="shrink-0 text-xs font-black px-2 py-0.5 rounded-md bg-black/25">LOCKED</span>' : ""}
-                  </button>
-                `;
-              })
-              .join("")}
-          </div>
-        `;
-      }
-
-      // 2. NUMBER GUESS
-      if (g.qType === "number_guess") {
-        const spec = g.numberSpec || {};
-        const unitLabel = spec.unit ? ` (${spec.unit})` : "";
-
-        return `
-          <div class="rounded-3xl th-card border p-4 sm:p-5 space-y-4 shadow-xl ${
-            locked ? "opacity-75" : ""
-          }">
-            <div class="flex items-center justify-between text-xs gap-2">
-              <span class="font-extrabold th-text-gold">🔢 Enter Your Estimate${escapeHtml(unitLabel)}</span>
-              <span class="text-[11px] th-text-muted font-semibold text-right">Closer guess = more points!</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                ${locked ? "disabled" : ""}
-                data-action="nudge-number"
-                data-delta="-10"
-                class="px-2.5 sm:px-3 py-3.5 rounded-2xl th-inset border th-text-main font-black text-xs active:scale-95 cursor-pointer"
-              >
-                -10
-              </button>
-              <button
-                type="button"
-                ${locked ? "disabled" : ""}
-                data-action="nudge-number"
-                data-delta="-1"
-                class="px-2.5 sm:px-3 py-3.5 rounded-2xl th-inset border th-text-main font-black text-xs active:scale-95 cursor-pointer"
-              >
-                -1
-              </button>
-
-              <input
-                id="numberGuessInput"
-                type="number"
-                inputmode="decimal"
-                ${locked ? "disabled" : ""}
-                value="${escapeHtml(g.draftNumberVal)}"
-                placeholder="?"
-                class="flex-1 min-w-0 px-3 py-3 rounded-2xl th-inset border-2 border-amber-400/70 focus:border-amber-400 focus:outline-none text-center text-2xl sm:text-3xl font-black th-text-gold tabular-nums"
-              />
-
-              <button
-                type="button"
-                ${locked ? "disabled" : ""}
-                data-action="nudge-number"
-                data-delta="1"
-                class="px-2.5 sm:px-3 py-3.5 rounded-2xl th-inset border th-text-main font-black text-xs active:scale-95 cursor-pointer"
-              >
-                +1
-              </button>
-              <button
-                type="button"
-                ${locked ? "disabled" : ""}
-                data-action="nudge-number"
-                data-delta="10"
-                class="px-2.5 sm:px-3 py-3.5 rounded-2xl th-inset border th-text-main font-black text-xs active:scale-95 cursor-pointer"
-              >
-                +10
-              </button>
-            </div>
-
-            ${
-              !locked
-                ? `<button
-                    type="button"
-                    data-action="submit-number"
-                    class="w-full py-4 px-5 rounded-2xl th-btn-gold active:scale-[0.99] font-black text-base shadow-lg cursor-pointer"
-                  >
-                    🔢 Lock In Number
-                  </button>`
-                : ""
-            }
-          </div>
-        `;
-      }
-
-      // 3. ORDERING (UP/DOWN + TAP-TO-SWAP)
-      if (g.qType === "ordering") {
-        const list = g.draftOrderingList || [];
-        const selectedIdx = g.selectedOrderSwapIdx;
-        return `
-          <div class="space-y-2.5">
-            ${
-              !locked
-                ? `<div class="text-[11px] font-bold th-text-muted text-center">
-                    Tap two cards to swap or use ▲ / ▼ buttons
-                  </div>`
-                : ""
-            }
-            <div class="space-y-2">
-              ${list
-                .map((itemText, idx) => {
-                  const isSwapSelected = !locked && selectedIdx === idx;
-                  return `
-                <div
-                  ${locked ? "" : `data-action="tap-order-card" data-index="${idx}"`}
-                  class="p-3 rounded-2xl th-card border ${
-                    isSwapSelected
-                      ? "ring-2 ring-amber-400 border-amber-400 scale-[1.01]"
-                      : locked
-                      ? "opacity-80"
-                      : "cursor-pointer"
-                  } flex items-center justify-between gap-2.5 shadow-md transition"
-                >
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="w-7 h-7 rounded-xl th-tab-gold font-black text-xs flex items-center justify-center shrink-0">
-                      #${idx + 1}
-                    </span>
-                    <span class="text-xs sm:text-sm font-extrabold th-text-main leading-snug">
-                      ${escapeHtml(itemText)}
-                    </span>
-                  </div>
-
-                  ${
-                    !locked
-                      ? `<div class="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            ${idx === 0 ? "disabled" : ""}
-                            data-action="move-order"
-                            data-index="${idx}"
-                            data-dir="-1"
-                            class="w-9 h-9 rounded-xl th-inset border ${
-                              idx === 0
-                                ? "opacity-35"
-                                : "th-text-gold active:scale-90 cursor-pointer"
-                            } font-black text-xs flex items-center justify-center"
-                            aria-label="Move Up"
-                          >
-                            ▲
-                          </button>
-                          <button
-                            type="button"
-                            ${idx === list.length - 1 ? "disabled" : ""}
-                            data-action="move-order"
-                            data-index="${idx}"
-                            data-dir="1"
-                            class="w-9 h-9 rounded-xl th-inset border ${
-                              idx === list.length - 1
-                                ? "opacity-35"
-                                : "th-text-gold active:scale-90 cursor-pointer"
-                            } font-black text-xs flex items-center justify-center"
-                            aria-label="Move Down"
-                          >
-                            ▼
-                          </button>
-                        </div>`
-                      : ""
-                  }
-                </div>
-              `;
-                })
-                .join("")}
-            </div>
-
-            ${
-              !locked
-                ? `<button
-                    type="button"
-                    data-action="submit-ordering"
-                    class="w-full py-4 px-5 rounded-2xl th-btn-primary active:scale-[0.99] font-black text-base shadow-lg cursor-pointer"
-                  >
-                    📶 Lock In Order
-                  </button>`
-                : ""
-            }
-          </div>
-        `;
-      }
-
-      return "";
-    }
-
-    function renderActiveQuestionScreen() {
-      const g = state.game;
-      const pct = Math.max(0, Math.min(100, (g.timeLeft / g.duration) * 100));
-      const meta = TYPE_META[g.qType] || TYPE_META.multiple_choice;
-
-      return `
-        <div class="animate-pop space-y-3.5">
-          <div class="rounded-2xl th-card border p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-2.5 py-1 rounded-lg th-pill-gold border text-[11px] font-black shrink-0">
-                  Q${g.qIndex + 1}/${g.totalQuestions}
-                </span>
-                <span class="px-2 py-1 rounded-lg border text-[10px] font-extrabold shrink-0 ${meta.badgeClass}">
-                  ${meta.icon} ${meta.label}
-                </span>
-              </div>
-              <span id="liveTimerText" class="px-2.5 py-0.5 rounded-lg th-inset border text-sm font-black tabular-nums th-text-accent shrink-0">
-                ${g.timeLeft}s
-              </span>
-            </div>
-
-            <div class="w-full h-2.5 rounded-full th-inset overflow-hidden border th-border">
-              <div id="liveTimerBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:${pct}%;"></div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-              ${g.players
-                .map(
-                  (p) => `
-                <div class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold flex items-center gap-1.5 ${
-                  p.locked
-                    ? "th-card border-amber-400/70 th-text-main"
-                    : "th-inset th-text-muted opacity-80"
-                }">
-                  ${renderAvatarSvg(p.avatar, "w-6 h-6")}
-                  <span>${escapeHtml(p.name)}</span>
-                  <span>${p.locked ? "✓ Locked in" : "⏳"}</span>
-                </div>
-              `
-                )
-                .join("")}
-            </div>
-          </div>
-
-          <div class="rounded-3xl th-card-grad border p-4 sm:p-5 shadow-xl space-y-1.5">
-            <div class="text-[11px] font-bold th-text-gold uppercase tracking-wide">${escapeHtml(g.category)}</div>
-            <h2 class="text-base sm:text-lg font-extrabold th-text-main leading-snug">
-              ${escapeHtml(g.questionText)}
-            </h2>
-          </div>
-
-          ${renderQuestionInteractionWidget()}
-
-          ${
-            g.hasLockedAnswer
-              ? `<div class="p-3 rounded-2xl th-inset border border-amber-400/50 text-center text-xs font-bold th-text-muted animate-pop">
-                  🔒 Locked in: <span class="th-text-gold">${escapeHtml(g.myLockedSummary)}</span> — waiting for everyone to finish!
-                </div>`
-              : ""
-          }
-        </div>
-      `;
-    }
-
-    function renderAutoRevealScreen() {
-      const g = state.game;
-      const rev = g.revealInfo;
-      if (!rev) return "";
-      const myResult = rev.playerResults.find((r) => r.id === g.myPlayerId);
-      const isLast = g.qIndex + 1 >= g.totalQuestions;
-      const totalRevealSecs = g.revealDuration || state.revealDuration || DEFAULT_REVEAL_SECONDS;
-      const pct = Math.max(0, Math.min(100, (g.revealCountdown / totalRevealSecs) * 100));
-
-      return `
-        <div class="animate-pop space-y-3.5">
-          <div class="rounded-2xl th-card border border-amber-400/50 p-3 space-y-2">
-            <div class="flex items-center justify-between text-xs font-extrabold">
               <div class="flex items-center gap-1.5">
-                <span class="th-text-gold">Round ${g.qIndex + 1} / ${g.totalQuestions} Result</span>
-                <span class="px-1.5 py-0.5 rounded th-pill-gold border text-[10px] font-black">
-                  👁️ ${totalRevealSecs}s
-                </span>
+                ${
+                  state.matchHistory.length > 0
+                    ? `<button
+                        type="button"
+                        data-action="toggle-lobby-history"
+                        class="px-2.5 py-1 rounded-xl th-inset border th-border text-[10px] font-extrabold th-text-accent cursor-pointer"
+                      >
+                        📜 ${state.showLobbyHistory ? "Hide History" : `History (${state.matchHistory.length})`}
+                      </button>`
+                    : ""
+                }
+                ${
+                  isHost && getSeriesLeaderboardList().length > 0
+                    ? `<button
+                        type="button"
+                        data-action="reset-series-totals"
+                        class="px-2.5 py-1 rounded-xl th-inset border th-border text-[10px] font-extrabold th-text-muted hover:text-white cursor-pointer"
+                      >
+                        Reset
+                      </button>`
+                    : ""
+                }
               </div>
-              <span id="autoAdvanceLabel" class="th-text-main">
-                ${isLast ? `Final podium in ${Math.max(1, Math.ceil(g.revealCountdown))}s...` : `Next question in ${Math.max(1, Math.ceil(g.revealCountdown))}s...`}
-              </span>
             </div>
-            <div class="w-full h-2 rounded-full th-inset overflow-hidden">
-              <div id="autoAdvanceBar" class="h-full bg-amber-400 transition-all duration-100" style="width:${pct}%;"></div>
-            </div>
-          </div>
 
-          <div class="rounded-3xl border p-4 space-y-2.5 ${
-            myResult && myResult.isPositive
-              ? "bg-emerald-900/55 border-emerald-400/70"
-              : "bg-rose-950/55 border-rose-400/60"
-          }">
             ${
-              myResult
-                ? `<div class="text-center space-y-1">
-                    <div class="text-3xl">${myResult.isExact ? "🌿🏆" : myResult.isPositive ? "🌱✨" : "🍂😅"}</div>
-                    <div class="text-lg font-black text-white">
-                      ${
-                        myResult.earned > 0
-                          ? `+${myResult.earned.toLocaleString()} pts · ${escapeHtml(myResult.accuracyBadge)}`
-                          : `0 pts · ${escapeHtml(myResult.accuracyBadge)}`
-                      }
-                    </div>
+              getSeriesLeaderboardList().length > 0
+                ? `<div class="space-y-1.5">
+                    ${getSeriesLeaderboardList()
+                      .map(
+                        (sp) => `
+                      <div class="flex items-center justify-between text-xs px-3 py-2 rounded-2xl th-inset border th-border">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="font-black th-text-gold">#${sp.rank}</span>
+                          <span class="font-extrabold th-text-main truncate">${escapeHtml(sp.name)}</span>
+                          <span class="text-[10px] th-text-muted">(${sp.wins}W · ${sp.matches}M)</span>
+                        </div>
+                        <span class="font-black tabular-nums th-text-accent">${sp.score.toLocaleString()} pts</span>
+                      </div>
+                    `
+                      )
+                      .join("")}
+                  </div>`
+                : `<div class="p-3 rounded-2xl th-inset border border-dashed th-border text-center text-[11px] th-text-muted">
+                    No matches played yet — finish a game to start tracking cumulative scores &amp; match history!
+                  </div>`
+            }
+
+            ${
+              state.showLobbyHistory && state.matchHistory.length > 0
+                ? `<div class="pt-2 border-t th-border space-y-1.5 max-h-48 overflow-y-auto modal-scroll-area pr-1 animate-pop">
+                    ${state.matchHistory
+                      .map(
+                        (m) => `
+                      <div class="p-2.5 rounded-xl th-inset border th-border space-y-1 text-[11px]">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-extrabold th-text-main truncate">🏆 ${escapeHtml(m.winner)} · ${escapeHtml(m.deckTitle)}</span>
+                          <span class="text-[10px] th-text-subtle shrink-0">${escapeHtml(m.playedAt)}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${(m.players || [])
+                            .map(
+                              (mp) =>
+                                `<span class="px-2 py-0.5 rounded-lg th-card border th-border text-[10px] font-bold th-text-muted">${escapeHtml(
+                                  mp.name
+                                )}: <span class="th-text-gold tabular-nums">${Number(mp.score || 0).toLocaleString()}</span></span>`
+                            )
+                            .join("")}
+                        </div>
+                      </div>
+                    `
+                      )
+                      .join("")}
                   </div>`
                 : ""
             }
-
-            <div class="p-3 rounded-2xl th-inset border text-xs">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider th-text-accent mb-1">
-                ${rev.sequenceList ? "Exact Order" : "Correct Answer"}
-              </div>
-              ${
-                rev.sequenceList
-                  ? `<ol class="space-y-1">
-                      ${rev.sequenceList
-                        .map(
-                          (seqItem, idx) => `
-                        <li class="flex items-center gap-2 th-text-main font-bold">
-                          <span class="w-5 h-5 rounded-md th-tab-gold font-black text-[10px] flex items-center justify-center shrink-0">
-                            ${idx + 1}
-                          </span>
-                          <span>${escapeHtml(seqItem)}</span>
-                        </li>
-                      `
-                        )
-                        .join("")}
-                    </ol>`
-                  : `<div class="text-sm font-black th-text-gold">${escapeHtml(rev.correctHeadline)}</div>`
-              }
-            </div>
-          </div>
-
-          ${
-            rev.note
-              ? `<div class="p-3 rounded-2xl th-card border text-xs th-text-muted">
-                  💡 ${escapeHtml(rev.note)}
-                </div>`
-              : ""
-          }
-
-          <div class="rounded-3xl th-card border p-4 space-y-2">
-            <div class="text-[11px] font-black uppercase tracking-wider th-text-subtle">Live Standings</div>
-            ${rev.playerResults
-              .map(
-                (r, idx) => `
-              <div class="p-3 rounded-2xl th-inset border ${
-                idx === 0 ? "border-amber-400/60" : "th-border"
-              } flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  ${renderAvatarSvg(r.avatar, "w-10 h-10")}
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 text-sm font-black th-text-main">
-                      <span class="th-text-gold">#${idx + 1}</span>
-                      <span class="truncate">${escapeHtml(r.name)}</span>
-                      <span class="text-xs ${r.isPositive ? "text-emerald-400" : "text-rose-400"}">
-                        +${r.earned}
-                      </span>
-                    </div>
-                    <div class="text-[11px] th-text-muted truncate mt-0.5">
-                      <span class="font-bold th-text-gold">${escapeHtml(r.accuracyBadge)}</span> · ${escapeHtml(
-                    r.pickedSummary
-                  )}
-                    </div>
-                  </div>
-                </div>
-                <div class="text-base sm:text-lg font-black tabular-nums th-text-gold shrink-0">
-                  ${r.totalScore.toLocaleString()}
-                </div>
-              </div>
-            `
-              )
-              .join("")}
           </div>
         </div>
       `;
@@ -5493,6 +5057,10 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
             state.showLobbyDeckManager = !state.showLobbyDeckManager;
             render();
             break;
+          case "toggle-lobby-history":
+            state.showLobbyHistory = !state.showLobbyHistory;
+            render();
+            break;
           case "rename-active-deck": {
             const renameInp = document.getElementById("lobbyDeckRenameInput");
             renameActiveDeck(renameInp ? renameInp.value : "");
@@ -5518,6 +5086,34 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           case "close-ai-studio":
             closeAiStudioModal();
             break;
+          case "set-ai-lang": {
+            const lang = target.getAttribute("data-lang");
+            if (lang) {
+              state.aiLanguage = lang;
+              syncAiStudioOptionButtons();
+              playTone(660, 0.04, "sine", 0.03);
+            }
+            break;
+          }
+          case "set-ai-diff": {
+            const diff = target.getAttribute("data-diff");
+            if (diff) {
+              state.aiDifficulty = diff;
+              syncAiStudioOptionButtons();
+              playTone(680, 0.04, "sine", 0.03);
+            }
+            break;
+          }
+          case "apply-ai-topic": {
+            const topicText = target.getAttribute("data-topic");
+            const topicsInp = document.getElementById("geminiTopicsInput");
+            if (topicsInp && topicText) {
+              topicsInp.value = topicText;
+              playTone(720, 0.05, "triangle", 0.04);
+              showToast("✨ Topic preset applied!");
+            }
+            break;
+          }
           case "forget-gemini-key":
             forgetGeminiApiKey();
             break;
