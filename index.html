@@ -2501,6 +2501,22 @@
           if (timer) clearTimeout(timer);
         }
 
+        // Fallback: CORS proxy if direct fetch failed on mobile
+        if (!data || !Array.isArray(data.results)) {
+          try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+            const pRes = await fetch(proxyUrl);
+            if (pRes.ok) {
+              data = await pRes.json();
+              fetchNote += `,proxy:ok(n=${Array.isArray(data?.results) ? data.results.length : 0})`;
+            } else {
+              fetchNote += `,proxy:HTTP_${pRes.status}`;
+            }
+          } catch (pErr) {
+            fetchNote += `,proxy:err`;
+          }
+        }
+
         let jsonpNote = "";
         if (!data || !Array.isArray(data.results)) {
           data = await fetchItunesJsonp(url, timeoutMs);
