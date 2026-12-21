@@ -236,6 +236,22 @@
       pointer-events: none;
     }
 
+    /* Music round equalizer */
+    .eq-bar {
+      width: 5px;
+      height: 4px;
+      border-radius: 3px;
+      background: var(--accent-primary);
+      transition: height 0.2s ease;
+    }
+    .eq.eq-playing .eq-bar {
+      animation: eqBounce 0.9s ease-in-out infinite;
+    }
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 20px; }
+    }
+
     /* Custom Range Slider for Scale Questions */
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); }
@@ -246,6 +262,9 @@
 
   <!-- Dynamic Theme Ambient SVG Backdrop -->
   <div id="ambientBackdrop" class="fixed inset-0 pointer-events-none overflow-hidden z-0 opacity-20" aria-hidden="true"></div>
+
+  <!-- Shared audio element for Music Round (unlocked by first tap) -->
+  <audio id="quizAudio" playsinline preload="auto"></audio>
 
   <!-- Toast Banner -->
   <div id="toastBanner" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] px-4 py-3 rounded-2xl th-card border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-semibold th-text-main flex items-center justify-between gap-3">
@@ -602,7 +621,7 @@
           <!-- Question-Type Mix Checkboxes -->
           <div class="space-y-1">
             <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Question Types</span>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <div class="grid grid-cols-3 gap-1.5">
               <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl th-inset border th-border cursor-pointer select-none text-[11px] font-bold th-text-main">
                 <input id="aiTypeMc" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-400 cursor-pointer" />
                 <span>🎯 4-Choice</span>
@@ -615,10 +634,6 @@
                 <input id="aiTypeOrd" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-400 cursor-pointer" />
                 <span>📶 Order</span>
               </label>
-              <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl th-inset border th-border cursor-pointer select-none text-[11px] font-bold th-text-main">
-                <input id="aiTypeMusic" type="checkbox" class="w-3.5 h-3.5 accent-amber-400 cursor-pointer" />
-                <span>🎵 Music Clip</span>
-              </label>
             </div>
           </div>
 
@@ -630,7 +645,6 @@
               <button type="button" data-action="apply-ai-topic" data-topic="Movies, TV shows, cinema classics, streaming hits & pop culture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🍿 Movies &amp; TV</button>
               <button type="button" data-action="apply-ai-topic" data-topic="Hungary, Budapest landmarks, Hungarian pop culture, history & food" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungary &amp; Budapest</button>
               <button type="button" data-action="apply-ai-topic" data-topic="2000s & 2010s music, indie rock, pop anthems & iconic albums" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎵 2000s Music</button>
-              <button type="button" data-action="apply-ai-topic" data-topic="Guess the Artist / Song from iconic pop, rock, indie &amp; classic hit songs (include audioQuery for each song)" class="px-2.5 py-1 rounded-full th-pill-gold border text-[10px] font-extrabold cursor-pointer">🎵 Guess the Artist (Audio)</button>
               <button type="button" data-action="apply-ai-topic" data-topic="Houseplants, monstera, botanical facts, gardening & nature" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌿 Houseplants</button>
               <button type="button" data-action="apply-ai-topic" data-topic="World travel, Europe geography, capital cities & famous architecture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">✈️ Travel &amp; Geo</button>
               <button type="button" data-action="apply-ai-topic" data-topic="Surprise eclectic mix of science, pop culture, food, world records, animals & weird fun facts" class="px-2.5 py-1 rounded-full th-pill-gold border text-[10px] font-extrabold cursor-pointer">🎲 Surprise Mix</button>
@@ -681,6 +695,80 @@
           class="p-3 rounded-2xl th-inset border th-border text-xs font-bold th-text-muted leading-relaxed"
         >
           Ready — paste your Gemini API key above and tap Generate.
+        </div>
+
+        <!-- 🎵 Music Round (iTunes previews) -->
+        <div class="p-3 rounded-2xl th-inset border space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-gold">
+              🎵 Music Round · iTunes 30s Previews
+            </span>
+            <button
+              type="button"
+              data-action="test-itunes"
+              class="px-2.5 py-1 rounded-lg th-card border text-[10px] font-extrabold th-text-muted hover:text-white cursor-pointer"
+            >
+              🔌 Test iTunes + Audio
+            </button>
+          </div>
+          <p class="text-[10px] th-text-muted leading-relaxed">
+            Gemini suggests real songs, your browser verifies each one on iTunes and attaches a playable clip. Uses the key, model, language, difficulty, series name &amp; append settings above.
+          </p>
+
+          <div class="space-y-1">
+            <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Players guess…</span>
+            <div class="grid grid-cols-4 gap-1 p-1 rounded-xl th-card border th-border">
+              <button type="button" data-action="set-ai-ask" data-ask="mixed" class="ai-ask-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-tab-active">Mixed</button>
+              <button type="button" data-action="set-ai-ask" data-ask="title" class="ai-ask-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Title</button>
+              <button type="button" data-action="set-ai-ask" data-ask="artist" class="ai-ask-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Artist</button>
+              <button type="button" data-action="set-ai-ask" data-ask="both" class="ai-ask-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Both</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-action="apply-music-topic" data-topic="2000s and 2010s indie rock, pop anthems and iconic singles" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎸 2000s/2010s</button>
+            <button type="button" data-action="apply-music-topic" data-topic="1980s and 1990s pop, rock and dance classics everyone knows" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">📼 80s/90s</button>
+            <button type="button" data-action="apply-music-topic" data-topic="Hungarian pop and rock classics (Omega, Illés, Republic, Tankcsapda, Quimby, etc.)" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungarian</button>
+            <button type="button" data-action="apply-music-topic" data-topic="Famous movie and TV soundtrack songs" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎬 Soundtracks</button>
+            <button type="button" data-action="apply-music-topic" data-topic="Mixed decades, all genres, crowd-pleasing hits" class="px-2.5 py-1 rounded-full th-pill-gold border text-[10px] font-extrabold cursor-pointer">🎲 Anything</button>
+          </div>
+
+          <div class="flex items-stretch gap-2">
+            <input
+              id="geminiMusicVibeInput"
+              type="text"
+              value="Mixed decades, all genres, crowd-pleasing hits"
+              placeholder="Genre / era / vibe..."
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl th-card border th-border focus:outline-none text-xs font-bold th-text-main"
+            />
+            <input
+              id="geminiMusicCountInput"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="20"
+              value="6"
+              class="w-16 px-2 py-2 rounded-xl th-card border border-emerald-400/40 focus:border-amber-400 focus:outline-none text-center text-sm font-black th-text-gold tabular-nums"
+            />
+          </div>
+
+          <button
+            type="button"
+            data-action="generate-music-round"
+            id="generateMusicBtn"
+            class="w-full py-3 px-4 rounded-2xl th-btn-gold active:scale-[0.99] font-black text-xs sm:text-sm shadow-lg cursor-pointer"
+          >
+            🎵 Generate Music Round
+          </button>
+
+          <div
+            id="musicGenerationStatus"
+            role="status"
+            aria-live="polite"
+            class="p-3 rounded-2xl th-card border th-border text-xs font-bold th-text-muted leading-relaxed"
+          >
+            Tip: tap "Test iTunes + Audio" first to confirm your browser can reach iTunes and play clips.
+          </div>
         </div>
 
         <!-- Persistent Seen History & Backup Controls -->
@@ -1438,7 +1526,8 @@
     const TYPE_META = {
       multiple_choice: { label: "4-Choice", icon: "🎯", badgeClass: "bg-sky-500/20 text-sky-200 border-sky-400/40" },
       number_guess: { label: "Number Guess", icon: "🔢", badgeClass: "bg-purple-500/20 text-purple-200 border-purple-400/40" },
-      ordering: { label: "Arrange Order", icon: "📶", badgeClass: "bg-emerald-400/20 text-emerald-200 border-emerald-400/40" }
+      ordering: { label: "Arrange Order", icon: "📶", badgeClass: "bg-emerald-400/20 text-emerald-200 border-emerald-400/40" },
+      song_guess: { label: "Name That Tune", icon: "🎵", badgeClass: "bg-pink-500/20 text-pink-200 border-pink-400/40" }
     };
 
     /*************************************************************************
@@ -1948,6 +2037,8 @@
       geminiModel: "gemini-3.1-flash-lite",
       aiLanguage: "English",
       aiDifficulty: "Medium",
+      aiAskMode: "mixed",
+      preparingMatch: false,
       isGeneratingAi: false,
       seriesTotals: {},
       seriesMatchesPlayed: 0,
@@ -1969,12 +2060,9 @@
         category: "",
         questionText: "",
         options: [],
-        audioQuery: "",
-        audioUrl: "",
-        audioDebug: "",
-        audioPlaying: false,
         numberSpec: null,
         orderingItems: [],
+        audio: null,
         timeLeft: 20,
         duration: 20,
 
@@ -2012,12 +2100,122 @@
     /*************************************************************************
      * 6. QUESTION NORMALIZATION, SHUFFLING & MULTI-TYPE SCORING ENGINE
      *************************************************************************/
+    const SONG_TYPES = ["song_guess", "song", "music_guess", "name_that_tune"];
+
+    function isChoiceType(t) {
+      return t === "multiple_choice" || t === "song_guess";
+    }
+
+    // Only allow Apple-hosted media (iTunes previews / artwork) — guards against hostile URLs sent by a host.
+    function isSafeMediaUrl(u) {
+      try {
+        const url = new URL(String(u));
+        if (url.protocol !== "https:") return false;
+        const h = url.hostname.toLowerCase();
+        return h === "apple.com" || h.endsWith(".apple.com") || h.endsWith(".mzstatic.com");
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function shuffleArray(input) {
+      const arr = [...input];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function formatSongAnswer(title, artist, askFor) {
+      if (askFor === "title") return title;
+      if (askFor === "artist") return artist;
+      return `${title} — ${artist}`;
+    }
+
+    function defaultSongQuestion(askFor) {
+      if (askFor === "title") return "Name this song!";
+      if (askFor === "artist") return "Who performs this song?";
+      return "Which song is playing?";
+    }
+
+    function normalizeSongItem(item, idx) {
+      const title = String(item.title || "").trim();
+      const artist = String(item.artist || "").trim();
+      if (!title || !artist) return null;
+
+      let askFor = String(item.askFor || "both").trim().toLowerCase();
+      if (!["title", "artist", "both"].includes(askFor)) askFor = "both";
+
+      const answerText = formatSongAnswer(title, artist, askFor);
+      let opts = null;
+      let cIdx = 0;
+
+      const rawCorrect = Number(item.correct);
+      if (
+        Array.isArray(item.options) &&
+        item.options.length >= 2 &&
+        Number.isInteger(rawCorrect) &&
+        rawCorrect >= 0 &&
+        rawCorrect < Math.min(4, item.options.length)
+      ) {
+        opts = item.options.slice(0, 4).map((o) => String(o).trim());
+        cIdx = rawCorrect;
+      } else if (Array.isArray(item.distractors)) {
+        const seen = new Set([answerText.toLowerCase()]);
+        const dist = [];
+        item.distractors.forEach((d) => {
+          const t = String(d || "").trim();
+          if (t && !seen.has(t.toLowerCase())) {
+            seen.add(t.toLowerCase());
+            dist.push(t);
+          }
+        });
+        if (!dist.length) return null;
+        opts = shuffleArray([answerText, ...dist.slice(0, 3)]);
+        cIdx = opts.indexOf(answerText);
+      }
+      if (!opts || opts.length < 2) return null;
+
+      let audio = null;
+      const rawAudio = item.audio && typeof item.audio === "object" ? item.audio : null;
+      const audioUrl = rawAudio ? rawAudio.url : item.previewUrl;
+      if (isSafeMediaUrl(audioUrl)) {
+        audio = {
+          url: String(audioUrl),
+          trackId: rawAudio && rawAudio.trackId ? rawAudio.trackId : null,
+          artwork: rawAudio && isSafeMediaUrl(rawAudio.artwork) ? String(rawAudio.artwork) : "",
+          year: rawAudio && rawAudio.year ? String(rawAudio.year).slice(0, 4) : ""
+        };
+      }
+
+      const customTime = Number(item.time);
+      return {
+        type: "song_guess",
+        category: String(item.category || "Music · Name That Tune").trim(),
+        question: String(item.question || "").trim() || defaultSongQuestion(askFor),
+        title,
+        artist,
+        askFor,
+        options: opts,
+        correct: cIdx,
+        audio,
+        time: Number.isFinite(customTime) && customTime >= 5 ? Math.min(60, customTime) : 20,
+        note: String(item.note || "").trim()
+      };
+    }
+
     function normalizeQuestionItem(item, idx = 0) {
-      if (!item || typeof item !== "object" || !item.question) return null;
+      if (!item || typeof item !== "object") return null;
+      if (!item.question && !SONG_TYPES.includes(String(item.type || "").trim().toLowerCase())) return null;
 
       const rawType = String(item.type || "multiple_choice").trim().toLowerCase();
       if (rawType === "scale" || rawType === "range" || rawType === "slider") {
         return null;
+      }
+
+      if (SONG_TYPES.includes(rawType)) {
+        return normalizeSongItem(item, idx);
       }
 
       const category = String(item.category || `Round ${idx + 1}`).trim();
@@ -2099,10 +2297,7 @@
         options: opts,
         correct: cIdx,
         time: Number.isFinite(customTime) && customTime >= 5 ? Math.min(60, customTime) : 15,
-        note,
-        audioQuery: item.audioQuery ? String(item.audioQuery).trim() : "",
-        audioUrl: item.audioUrl ? String(item.audioUrl).trim() : "",
-        audioDebug: item.audioDebug ? String(item.audioDebug).trim() : ""
+        note
       };
     }
 
@@ -2133,7 +2328,7 @@
         };
       }
 
-      if (q.type === "multiple_choice") {
+      if (isChoiceType(q.type)) {
         const idx = Number(submission.optionIndex);
         const pickedText = Number.isInteger(idx) && q.options[idx] !== undefined ? q.options[idx] : "Invalid";
         const isCorrect = idx === q.correct;
@@ -2213,7 +2408,7 @@
     }
 
     function formatCorrectAnswerForReveal(q) {
-      if (q.type === "multiple_choice") {
+      if (isChoiceType(q.type)) {
         return { headline: q.options[q.correct] || "", sequenceList: null };
       }
       if (q.type === "number_guess") {
@@ -2326,218 +2521,6 @@
       if (leaveBtn) leaveBtn.classList.add("hidden");
       setConnIndicator("Ready", "idle");
       render();
-    }
-
-    let currentQuestionAudio = null;
-
-    function stopQuestionAudio() {
-      if (currentQuestionAudio) {
-        try {
-          currentQuestionAudio.pause();
-          currentQuestionAudio.currentTime = 0;
-          currentQuestionAudio.src = "";
-        } catch (e) {}
-        currentQuestionAudio = null;
-      }
-      state.game.audioPlaying = false;
-      updateAudioPlayerButtonDom();
-    }
-
-    function updateAudioPlayerButtonDom() {
-      const btn = document.getElementById("hostAudioToggleBtn");
-      if (btn) {
-        btn.innerHTML = state.game.audioPlaying
-          ? "<span>⏸</span> Pause 30s Clip"
-          : "<span>▶️</span> Play 30s Clip";
-      }
-    }
-
-    function ensureQuestionAudioLoaded() {
-      const url = state.game.audioUrl;
-      if (!url) return null;
-      if (!currentQuestionAudio || currentQuestionAudio.dataset.src !== url) {
-        stopQuestionAudio();
-        const audio = new Audio(url);
-        audio.preload = "auto";
-        audio.dataset.src = url;
-        audio.addEventListener("ended", () => {
-          state.game.audioPlaying = false;
-          updateAudioPlayerButtonDom();
-        });
-        audio.addEventListener("pause", () => {
-          state.game.audioPlaying = false;
-          updateAudioPlayerButtonDom();
-        });
-        audio.addEventListener("play", () => {
-          state.game.audioPlaying = true;
-          updateAudioPlayerButtonDom();
-        });
-        currentQuestionAudio = audio;
-      }
-      return currentQuestionAudio;
-    }
-
-    function toggleQuestionAudio() {
-      if (state.mode !== "host") return;
-      const audio = ensureQuestionAudioLoaded();
-      if (!audio) {
-        showToast("No audio preview available for this question.");
-        return;
-      }
-      if (!audio.paused) {
-        audio.pause();
-        state.game.audioPlaying = false;
-        updateAudioPlayerButtonDom();
-      } else {
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {
-            state.game.audioPlaying = false;
-            updateAudioPlayerButtonDom();
-            showToast("Tap Play again to allow audio on this device.");
-          });
-        }
-      }
-    }
-
-    function replayQuestionAudio() {
-      if (state.mode !== "host") return;
-      const audio = ensureQuestionAudioLoaded();
-      if (!audio) return;
-      try {
-        audio.currentTime = 0;
-      } catch (e) {}
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          state.game.audioPlaying = false;
-          updateAudioPlayerButtonDom();
-          showToast("Tap Play to allow audio on this device.");
-        });
-      }
-    }
-
-    function sanitizeItunesQuery(query) {
-      return String(query || "")
-        .replace(/\(.*?\)|\[.*?\]/g, " ")
-        .replace(/\b(feat\.?|ft\.?|remaster(ed)?|official\s*(video|audio)|lyrics?)\b/gi, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function fetchItunesJsonp(url, timeoutMs = 5000) {
-      return new Promise((resolve) => {
-        if (typeof document === "undefined" || !document.body) {
-          resolve(null);
-          return;
-        }
-        const cbName = `__itunesCb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const script = document.createElement("script");
-        let settled = false;
-        const cleanup = () => {
-          if (timer) clearTimeout(timer);
-          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-          if (script.parentNode) script.parentNode.removeChild(script);
-        };
-        const timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve(null);
-        }, timeoutMs);
-
-        window[cbName] = (data) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve(data);
-        };
-
-        const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}`;
-        script.async = true;
-        script.onerror = () => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve(null);
-        };
-        document.body.appendChild(script);
-      });
-    }
-
-    const ITUNES_PREVIEW_CACHE = new Map();
-
-    async function fetchWithTimeout(url, timeoutMs = 2500) {
-      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-      try {
-        return await fetch(url, controller ? { signal: controller.signal } : undefined);
-      } finally {
-        if (timer) clearTimeout(timer);
-      }
-    }
-
-    async function fetchItunesPreviewWithDebug(query, { timeoutMs = 2500, countries = ["US", "GB", "HU"] } = {}) {
-      const clean = sanitizeItunesQuery(query);
-      if (!clean) {
-        return { url: "", debug: `Empty query (raw: "${String(query || "")}")` };
-      }
-      if (ITUNES_PREVIEW_CACHE.has(clean)) {
-        return ITUNES_PREVIEW_CACHE.get(clean);
-      }
-
-      const encodedTerm = encodeURIComponent(clean).replace(/%20/g, "+");
-      const trace = [];
-
-      for (let i = 0; i < countries.length; i++) {
-        const country = countries[i];
-        const url = `https://itunes.apple.com/search?term=${encodedTerm}&media=music&entity=song&country=${country}&limit=3`;
-
-        try {
-          const res = await fetchWithTimeout(url, timeoutMs);
-          if (res.status === 429) {
-            trace.push(`${country}[HTTP_429]`);
-            // Back off once before trying the next storefront; stop if still throttled
-            await new Promise((r) => setTimeout(r, 1200));
-            if (i > 0) break;
-            continue;
-          }
-          if (!res.ok) {
-            trace.push(`${country}[HTTP_${res.status}]`);
-            continue;
-          }
-          const data = await res.json();
-          const match = Array.isArray(data?.results)
-            ? data.results.find((t) => typeof t?.previewUrl === "string" && t.previewUrl.length > 0)
-            : null;
-
-          if (match) {
-            const result = { url: String(match.previewUrl), debug: `${country}: OK` };
-            ITUNES_PREVIEW_CACHE.set(clean, result);
-            return result;
-          }
-          trace.push(`${country}[empty]`);
-        } catch (err) {
-          const name = err?.name || "Err";
-          trace.push(`${country}[${name}]`);
-          // Likely rate-limited/reset by WebKit; avoid stacking slow proxy/JSONP retries
-          if (i === 0) {
-            await new Promise((r) => setTimeout(r, 900));
-          } else {
-            break;
-          }
-        }
-      }
-
-      const fallback = { url: "", debug: `q="${clean}" | ${trace.join(" ")}` };
-      ITUNES_PREVIEW_CACHE.set(clean, fallback);
-      return fallback;
-    }
-
-    async function fetchItunesPreviewUrl(query, timeoutMs = 2500) {
-      const res = await fetchItunesPreviewWithDebug(query, { timeoutMs });
-      return res.url;
     }
 
     function cleanupConnections() {
@@ -2767,8 +2750,8 @@
       if (btn) btn.textContent = reveal ? "🙈 Hide" : "👁️ Show";
     }
 
-    function setAiGenerationFeedback(kind, message) {
-      const statusEl = document.getElementById("aiGenerationStatus");
+    function setAiGenerationFeedback(kind, message, elId = "aiGenerationStatus") {
+      const statusEl = document.getElementById(elId);
       if (!statusEl) return;
       statusEl.classList.remove(
         "hidden",
@@ -2832,6 +2815,9 @@
 
     function getQuestionAnswerFingerprint(q) {
       if (!q) return "";
+      if (q.type === "song_guess") {
+        return `song:${normalizeQuestionTextKey(q.title)}|${normalizeQuestionTextKey(q.artist)}`;
+      }
       if (q.type === "multiple_choice") {
         const ans = Array.isArray(q.options) ? q.options[q.correct] || "" : "";
         return `mc:${normalizeQuestionTextKey(ans)}`;
@@ -2846,12 +2832,18 @@
       return "";
     }
 
+    function getDedupeText(q) {
+      if (!q) return "";
+      return q.type === "song_guess" ? `song ${q.title || ""} ${q.artist || ""}` : String(q.question || "");
+    }
+
     function buildHistoryEntry(q) {
+      const dedupeText = getDedupeText(q);
       return {
-        normText: normalizeQuestionTextKey(q.question),
+        normText: normalizeQuestionTextKey(dedupeText),
         answerFp: getQuestionAnswerFingerprint(q),
-        tokens: Array.from(extractContentTokens(q.question)),
-        label: String(q.question || "").slice(0, 90)
+        tokens: Array.from(extractContentTokens(dedupeText)),
+        label: q.type === "song_guess" ? `🎵 ${q.title} — ${q.artist}` : String(q.question || "").slice(0, 90)
       };
     }
 
@@ -2873,8 +2865,10 @@
     }
 
     function isDuplicateQuestion(candidateQ, extraEntries = []) {
-      const candNorm = normalizeQuestionTextKey(candidateQ.question);
-      const candTokens = extractContentTokens(candidateQ.question);
+      const candIsSong = candidateQ.type === "song_guess";
+      const candText = getDedupeText(candidateQ);
+      const candNorm = normalizeQuestionTextKey(candText);
+      const candTokens = extractContentTokens(candText);
       const candAnsFp = getQuestionAnswerFingerprint(candidateQ);
 
       const pool = [
@@ -2884,14 +2878,22 @@
           tokens: new Set(h.tokens || extractContentTokens(h.normText))
         })),
         ...extraEntries.map((q) => ({
-          normText: normalizeQuestionTextKey(q.question),
+          normText: normalizeQuestionTextKey(getDedupeText(q)),
           answerFp: getQuestionAnswerFingerprint(q),
-          tokens: extractContentTokens(q.question)
+          tokens: extractContentTokens(getDedupeText(q))
         }))
       ];
 
       for (const item of pool) {
         if (!item.normText) continue;
+        const itemIsSong = String(item.answerFp || "").startsWith("song:");
+
+        // Songs are only ever duplicates of the exact same song (title + artist).
+        if (candIsSong || itemIsSong) {
+          if (candIsSong && itemIsSong && (candAnsFp === item.answerFp || item.normText === candNorm)) return true;
+          continue;
+        }
+
         if (item.normText === candNorm) return true;
         const sim = computeJaccardSimilarity(candTokens, item.tokens);
         if (sim >= 0.62) return true;
@@ -3012,6 +3014,11 @@
         btn.classList.toggle("th-tab-gold", active);
         btn.classList.toggle("th-text-muted", !active);
       });
+      document.querySelectorAll(".ai-ask-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-ask") === state.aiAskMode;
+        btn.classList.toggle("th-tab-active", active);
+        btn.classList.toggle("th-text-muted", !active);
+      });
     }
 
     function closeAiStudioModal() {
@@ -3022,16 +3029,7 @@
     async function callGeminiGenerateQuestions({ apiKey, model, topics, count, language, difficulty, allowedTypes, excludeLabels, extraAvoidTexts }) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const typesList = Array.isArray(allowedTypes) && allowedTypes.length ? allowedTypes : ["multiple_choice", "number_guess", "ordering"];
-      const wantsMusic = typesList.includes("audio_guess");
-      const baseTypes = typesList.filter((t) => t !== "audio_guess");
-      if (wantsMusic && !baseTypes.includes("multiple_choice")) {
-        baseTypes.push("multiple_choice");
-      }
-      const typesStr = baseTypes.map((t) => `"${t}"`).join(", ");
-      const musicInstruction = wantsMusic
-        ? `
-Include music-clip questions formatted as "multiple_choice" WITH an extra "audioQuery": "Song Title Artist Name" field (for example: "Mr. Brightside The Killers") so a 30-second audio preview can be played automatically.`
-        : "";
+      const typesStr = typesList.map((t) => `"${t}"`).join(", ");
       const langInstruction =
         language === "Hungarian"
           ? "Write ALL questions, categories, options, items, units, and notes in natural Hungarian (magyar)."
@@ -3047,7 +3045,7 @@ Include music-clip questions formatted as "multiple_choice" WITH an extra "audio
 
       const prompt = `Create ${count} diverse, engaging ${difficulty}-difficulty trivia questions tailored for players who love: ${topics}.
 ${langInstruction}
-Mix ONLY these question types: ${typesStr}. Do NOT include "scale" or slider/range questions.${musicInstruction}
+Mix ONLY these question types: ${typesStr}. Do NOT include "scale" or slider/range questions.
 Do NOT include hintMin or hintMax fields on "number_guess" questions.
 ${exclusionBlock}${immediateAvoidBlock}
 
@@ -3083,28 +3081,20 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
   }
 ]`;
 
-      const geminiController = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const geminiTimer = geminiController ? setTimeout(() => geminiController.abort(), 30000) : null;
-      let response;
-      try {
-        response = await fetch(endpoint, {
-          method: "POST",
-          signal: geminiController ? geminiController.signal : undefined,
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.9,
-              responseMimeType: "application/json"
-            }
-          })
-        });
-      } finally {
-        if (geminiTimer) clearTimeout(geminiTimer);
-      }
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.9,
+            responseMimeType: "application/json"
+          }
+        })
+      });
 
       if (!response.ok) {
         const errBody = await response.text().catch(() => "");
@@ -3150,9 +3140,8 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
       if (document.getElementById("aiTypeMc")?.checked) allowedTypes.push("multiple_choice");
       if (document.getElementById("aiTypeNum")?.checked) allowedTypes.push("number_guess");
       if (document.getElementById("aiTypeOrd")?.checked) allowedTypes.push("ordering");
-      if (document.getElementById("aiTypeMusic")?.checked) allowedTypes.push("audio_guess");
       if (!allowedTypes.length) {
-        setAiGenerationFeedback("error", "❌ Please check at least one question type (4-Choice, Number, Order, or Music Clip).");
+        setAiGenerationFeedback("error", "❌ Please check at least one question type (4-Choice, Number, or Order).");
         showToast("Select at least one question type.");
         return;
       }
@@ -3244,45 +3233,6 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
 
         if (!accepted.length) {
           throw new Error("Could not generate unique questions after deduplication.");
-        }
-
-        const audioQuestions = accepted.filter((q) => q.audioQuery && !q.audioUrl);
-        if (audioQuestions.length > 0) {
-          let completed = 0;
-          let nextIdx = 0;
-          const concurrency = Math.min(2, audioQuestions.length);
-
-          setAiGenerationFeedback(
-            "loading",
-            `🎵 Looking up ${audioQuestions.length} iTunes preview(s) (0/${audioQuestions.length})...`
-          );
-
-          const worker = async (workerId) => {
-            if (workerId > 0) {
-              await new Promise((r) => setTimeout(r, 350));
-            }
-            while (nextIdx < audioQuestions.length) {
-              const idx = nextIdx++;
-              const q = audioQuestions[idx];
-              const previewRes = await fetchItunesPreviewWithDebug(q.audioQuery, {
-                timeoutMs: 2500,
-                countries: ["US", "GB"]
-              });
-              if (previewRes.url) {
-                q.audioUrl = previewRes.url;
-                q.audioDebug = "";
-              } else {
-                q.audioDebug = previewRes.debug;
-              }
-              completed++;
-              setAiGenerationFeedback(
-                "loading",
-                `🎵 Looking up iTunes previews (${completed}/${audioQuestions.length})...`
-              );
-            }
-          };
-
-          await Promise.allSettled(Array.from({ length: concurrency }, (_, w) => worker(w)));
         }
 
         let targetDeckTitle = "";
@@ -3522,7 +3472,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     function getPreviewAnswerSummary(q) {
-      if (q.type === "multiple_choice") return q.options[q.correct] || "";
+      if (isChoiceType(q.type)) return q.options[q.correct] || "";
       if (q.type === "number_guess") return `${q.target}${q.unit ? " " + q.unit : ""}`;
       if (q.type === "ordering") return `1st: ${q.correctOrder[0]}`;
       return "";
@@ -3720,6 +3670,637 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     /*************************************************************************
+     * 9C. MUSIC ROUND: AUDIO ENGINE, iTUNES LOOKUP & GEMINI SONG GENERATOR
+     *************************************************************************/
+    const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+    const audioState = { url: "", unlocked: false, blocked: false, error: false, loading: false, ended: false };
+    let lastItunesTransport = "";
+    let lastItunesCallAt = 0;
+
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function getQuizAudioEl() {
+      return byId("quizAudio");
+    }
+
+    // Browsers only allow audio after a user gesture. Any tap (join, create, start...) "unlocks"
+    // the shared <audio> element so later programmatic play() calls (triggered by network messages) work.
+    function unlockAudio() {
+      if (audioState.unlocked) return;
+      const el = getQuizAudioEl();
+      if (!el) return;
+      if (audioState.url) {
+        audioState.unlocked = true;
+        return;
+      }
+      try {
+        el.src = SILENT_WAV;
+        const p = el.play();
+        if (p && p.then) {
+          p.then(() => {
+            audioState.unlocked = true;
+            if (String(el.src).startsWith("data:audio/wav")) el.pause();
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function bindAudioEvents() {
+      const el = getQuizAudioEl();
+      if (!el) return;
+      el.addEventListener("playing", () => {
+        audioState.loading = false;
+        audioState.blocked = false;
+        audioState.error = false;
+        audioState.ended = false;
+        updateAudioPanelDom();
+      });
+      el.addEventListener("waiting", () => {
+        if (audioState.url) audioState.loading = true;
+        updateAudioPanelDom();
+      });
+      el.addEventListener("canplay", () => {
+        audioState.loading = false;
+        updateAudioPanelDom();
+      });
+      el.addEventListener("pause", updateAudioPanelDom);
+      el.addEventListener("ended", () => {
+        audioState.ended = true;
+        updateAudioPanelDom();
+      });
+      el.addEventListener("error", () => {
+        if (!audioState.url) return;
+        audioState.error = true;
+        audioState.loading = false;
+        updateAudioPanelDom();
+      });
+    }
+
+    function playQuestionAudio(url) {
+      const el = getQuizAudioEl();
+      if (!el || !isSafeMediaUrl(url)) return null;
+      audioState.url = url;
+      audioState.blocked = false;
+      audioState.error = false;
+      audioState.loading = true;
+      audioState.ended = false;
+      let p = null;
+      try {
+        el.pause();
+        el.src = url;
+        el.currentTime = 0;
+        el.volume = 1;
+        p = el.play();
+      } catch (e) {}
+      if (p && p.catch) {
+        p.catch((err) => {
+          if (err && err.name === "AbortError") return;
+          if (err && err.name === "NotAllowedError") audioState.blocked = true;
+          else audioState.error = true;
+          audioState.loading = false;
+          updateAudioPanelDom();
+        });
+      }
+      updateAudioPanelDom();
+      return p;
+    }
+
+    function stopQuestionAudio() {
+      const el = getQuizAudioEl();
+      audioState.url = "";
+      audioState.loading = false;
+      audioState.blocked = false;
+      audioState.error = false;
+      audioState.ended = false;
+      if (el) {
+        try {
+          el.pause();
+          el.removeAttribute("src");
+          el.load();
+        } catch (e) {}
+      }
+    }
+
+    function toggleQuestionAudio() {
+      const el = getQuizAudioEl();
+      if (!el || !audioState.url) return;
+      if (audioState.error) {
+        playQuestionAudio(audioState.url);
+        return;
+      }
+      if (el.paused) {
+        audioState.blocked = false;
+        if (el.ended) el.currentTime = 0;
+        const p = el.play();
+        if (p && p.catch) {
+          p.catch((err) => {
+            if (err && err.name === "AbortError") return;
+            audioState.error = true;
+            updateAudioPanelDom();
+          });
+        }
+      } else {
+        el.pause();
+      }
+      updateAudioPanelDom();
+    }
+
+    function replayQuestionAudio() {
+      if (!audioState.url) return;
+      playQuestionAudio(audioState.url);
+    }
+
+    function updateAudioPanelDom() {
+      const txt = byId("audioStatusText");
+      const btn = byId("audioToggleBtn");
+      const eq = byId("audioEq");
+      if (!txt || !btn) return;
+      const el = getQuizAudioEl();
+      const playing = !!el && !el.paused && !el.ended && !audioState.error && !!audioState.url;
+      let msg = "⏸ Paused — tap ▶ to resume";
+      if (audioState.error) msg = "⚠️ Clip couldn't load — tap ▶ to retry";
+      else if (audioState.blocked && !playing) msg = "🔇 Tap ▶ to start the clip";
+      else if (playing && audioState.loading) msg = "⏳ Buffering…";
+      else if (playing) msg = "🎧 Listen closely…";
+      else if (audioState.ended) msg = "✔ Clip finished — tap ↻ to replay";
+      txt.textContent = msg;
+      btn.textContent = playing ? "⏸" : "▶";
+      if (eq) eq.classList.toggle("eq-playing", playing && !audioState.loading);
+    }
+
+    function renderAudioPanel() {
+      const bars = [0, 0.15, 0.3, 0.1, 0.25]
+        .map((d) => `<span class="eq-bar" style="animation-delay:${d}s;"></span>`)
+        .join("");
+      return `
+        <div class="p-3 rounded-2xl th-inset border th-border flex items-center gap-3">
+          <button
+            type="button"
+            id="audioToggleBtn"
+            data-action="toggle-audio"
+            class="w-12 h-12 shrink-0 rounded-2xl th-btn-gold text-lg font-black active:scale-95 cursor-pointer"
+          >▶</button>
+          <div class="flex-1 min-w-0">
+            <div id="audioStatusText" class="text-xs font-bold th-text-main">🎧 Loading clip…</div>
+            <div id="audioEq" class="eq flex items-end gap-1 h-5 mt-1.5">${bars}</div>
+          </div>
+          <button
+            type="button"
+            data-action="replay-audio"
+            class="w-10 h-10 shrink-0 rounded-xl th-card border th-border font-black th-text-main cursor-pointer"
+            title="Replay from start"
+          >↻</button>
+        </div>
+      `;
+    }
+
+    /* ---------- iTunes Search API (fetch first, JSONP fallback; both work from any web page) ---------- */
+    function jsonpFetch(url, timeoutMs = 9000) {
+      return new Promise((resolve, reject) => {
+        const cb = "itcb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("iTunes JSONP timeout"));
+        }, timeoutMs);
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+          script.remove();
+        }
+        window[cb] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("iTunes JSONP failed"));
+        };
+        script.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function itunesThrottle() {
+      const gap = 650; // iTunes allows roughly 20 requests/minute — stay gentle.
+      const wait = lastItunesCallAt + gap - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastItunesCallAt = Date.now();
+    }
+
+    async function itunesSearch(term, country) {
+      await itunesThrottle();
+      const url =
+        "https://itunes.apple.com/search?term=" + encodeURIComponent(term) +
+        "&media=music&entity=song&limit=15&country=" + encodeURIComponent(country);
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const data = await r.json();
+        lastItunesTransport = "fetch";
+        return Array.isArray(data.results) ? data.results : [];
+      } catch (e) {
+        const data = await jsonpFetch(url);
+        lastItunesTransport = "JSONP";
+        return Array.isArray(data.results) ? data.results : [];
+      }
+    }
+
+    async function itunesSearchWithRetry(term, country) {
+      try {
+        return await itunesSearch(term, country);
+      } catch (e) {
+        await sleep(2500);
+        return await itunesSearch(term, country);
+      }
+    }
+
+    function normMatch(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/&/g, " and ")
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stripTitleNoise(str) {
+      return normMatch(
+        String(str || "")
+          .replace(/\(.*?\)|\[.*?\]/g, " ")
+          .replace(/\s[-–—]\s.*$/, " ")
+          .replace(/\b(feat|ft|featuring)\b.*$/i, " ")
+      );
+    }
+
+    function scoreItunesResult(r, wantedTitle, wantedArtist) {
+      if (!r || !r.previewUrl) return 0;
+      const rt = stripTitleNoise(r.trackName);
+      const wt = stripTitleNoise(wantedTitle);
+      if (!rt || !wt) return 0;
+
+      let titleScore = 0;
+      if (rt === wt) titleScore = 1;
+      else if (rt.includes(wt) || wt.includes(rt)) titleScore = 0.8;
+      else if (computeJaccardSimilarity(new Set(rt.split(" ")), new Set(wt.split(" "))) >= 0.6) titleScore = 0.6;
+      if (!titleScore) return 0;
+
+      const skip = new Set(["feat", "ft", "featuring", "and", "the", "with", "x"]);
+      const wa = new Set(normMatch(wantedArtist).split(" ").filter((t) => t.length > 1 && !skip.has(t)));
+      const ra = new Set(normMatch(r.artistName).split(" "));
+      let hit = 0;
+      wa.forEach((t) => { if (ra.has(t)) hit++; });
+      const artistScore = wa.size ? hit / wa.size : 0;
+      if (artistScore < 0.5) return 0;
+
+      const haystack = normMatch(`${r.trackName} ${r.collectionName || ""}`);
+      const wanted = normMatch(wantedTitle);
+      if (/(karaoke|tribute|instrumental|made famous|originally performed|lullaby|cover version)/.test(haystack) &&
+          !/(karaoke|tribute|instrumental|lullaby)/.test(wanted)) return 0;
+
+      let score = titleScore * 2 + artistScore;
+      if (/\blive\b/.test(haystack) && !/\blive\b/.test(wanted)) score -= 0.5;
+      return Math.max(0.01, score);
+    }
+
+    function buildAudioFromResult(r) {
+      return {
+        url: String(r.previewUrl).replace(/^http:/, "https:"),
+        trackId: r.trackId || null,
+        artwork: String(r.artworkUrl100 || "").replace("100x100bb", "300x300bb"),
+        year: String(r.releaseDate || "").slice(0, 4)
+      };
+    }
+
+    // Returns audio info, null (song not found), or throws when iTunes can't be reached at all.
+    async function findItunesPreview(title, artist) {
+      const term = `${title} ${artist}`;
+      let sawSuccess = false;
+      for (const country of ["US", "HU"]) {
+        let results = [];
+        try {
+          results = await itunesSearchWithRetry(term, country);
+          sawSuccess = true;
+        } catch (e) {
+          continue;
+        }
+        let best = null;
+        let bestScore = 0;
+        results.forEach((r) => {
+          const sc = scoreItunesResult(r, title, artist);
+          if (sc > bestScore) {
+            best = r;
+            bestScore = sc;
+          }
+        });
+        if (best) return buildAudioFromResult(best);
+      }
+      if (!sawSuccess) throw new Error("ITUNES_NETWORK");
+      return null;
+    }
+
+    // Songs imported from JSON without a clip get resolved right before the match starts.
+    async function ensureSongPreviews() {
+      const qs = state.activeDeck.questions || [];
+      const missing = qs.filter((q) => q.type === "song_guess" && !(q.audio && q.audio.url));
+      if (!missing.length) return true;
+
+      showToast(`🎵 Looking up ${missing.length} song clip(s) on iTunes…`, 6000);
+      let netFails = 0;
+      for (const q of missing) {
+        try {
+          const audio = await findItunesPreview(q.title, q.artist);
+          netFails = 0;
+          if (audio) q.audio = audio;
+        } catch (e) {
+          netFails++;
+          if (netFails >= 3) break;
+        }
+      }
+      const before = qs.length;
+      const kept = qs.filter((q) => q.type !== "song_guess" || (q.audio && q.audio.url));
+      if (kept.length !== before) {
+        state.activeDeck.questions = kept;
+        savePersistedData();
+        showToast(`⚠️ Dropped ${before - kept.length} song(s) with no iTunes clip.`, 4500);
+      } else {
+        savePersistedData();
+      }
+      if (!kept.length) {
+        showToast("No playable questions left — try generating a new Music Round.");
+        return false;
+      }
+      return true;
+    }
+
+    /* ---------- Gemini song suggestions ---------- */
+    async function callGeminiGenerateSongs({ apiKey, model, vibe, count, language, difficulty, askMode, excludeLabels }) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const askRule =
+        askMode === "mixed"
+          ? 'Vary "askFor" across items between "title", "artist" and "both".'
+          : `Use askFor = "${askMode}" for EVERY item.`;
+      const langRule =
+        language === "Hungarian"
+          ? "Write category, question and note in natural Hungarian. Keep song titles and artist names in their original form."
+          : "Write category, question and note in English.";
+      const exclusion =
+        excludeLabels && excludeLabels.length
+          ? `\nDo NOT use any of these songs again:\n- ${excludeLabels.slice(-120).join("\n- ")}`
+          : "";
+
+      const prompt = `You are writing "Name That Tune" questions for a multiplayer trivia game. Players hear a 30-second Apple Music / iTunes preview of the ORIGINAL studio recording and must identify it.
+
+Create ${count} ${difficulty}-difficulty items. Theme / vibe: ${vibe}.
+${langRule}
+${askRule}
+
+Rules:
+- Only REAL songs that exist on Apple Music / iTunes. Never invent songs.
+- "title" = official song title only (no "feat." credit, no remaster / live / version tags).
+- "artist" = the main credited artist exactly as shown on Apple Music.
+- Prefer the original recording. No covers, live versions, remixes or karaoke.
+- Every song must be different and the artists should vary.
+- "distractors" = exactly 3 plausible but WRONG answers in the same format as the correct answer:
+  askFor "title"  -> 3 other real song titles (ideally similar style / same artist),
+  askFor "artist" -> 3 other real artists of a similar genre / era,
+  askFor "both"   -> 3 other real songs written as "Title — Artist".
+- "question" is a short prompt such as "Which song is playing?", "Name this song!" or "Who performs this song?".
+- "note" is one short fun fact shown after the reveal.
+- Difficulty guide: Easy = worldwide hits, Medium = well known but not obvious, Spicy / Hard = deeper cuts by famous artists.${exclusion}
+
+Output ONLY a valid JSON array with no extra text, using exactly this schema:
+[
+  {
+    "type": "song_guess",
+    "askFor": "both",
+    "category": "Music · 2000s Indie",
+    "question": "Which song is playing?",
+    "title": "Mr. Brightside",
+    "artist": "The Killers",
+    "distractors": ["Somebody Told Me — The Killers", "Take Me Out — Franz Ferdinand", "Seven Nation Army — The White Stripes"],
+    "time": 20,
+    "note": "Short fun fact."
+  }
+]`;
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.9, responseMimeType: "application/json" }
+        })
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => "");
+        throw new Error(`Gemini API HTTP ${response.status}${errBody ? `: ${errBody.slice(0, 140)}` : ""}`);
+      }
+      const data = await response.json();
+      const rawText =
+        data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        data.candidates[0].content.parts && data.candidates[0].content.parts[0] &&
+        data.candidates[0].content.parts[0].text;
+      if (!rawText) throw new Error("Empty response from Gemini API.");
+
+      const cleaned = String(rawText).replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      return Array.isArray(parsed) ? parsed : Array.isArray(parsed.questions) ? parsed.questions : [];
+    }
+
+    function addQuestionsToDecks(accepted, { shouldAppend, customSeriesName, fallbackTitle }) {
+      let targetDeckTitle = "";
+      if (shouldAppend && state.activeDeck && state.activeDeck.id !== DEFAULT_DECK.id) {
+        state.activeDeck.questions = [...state.activeDeck.questions, ...accepted];
+        if (customSeriesName) state.activeDeck.title = customSeriesName;
+        const idx = state.decks.findIndex((d) => d.id === state.activeDeck.id);
+        if (idx >= 0) state.decks[idx] = state.activeDeck;
+        targetDeckTitle = state.activeDeck.title;
+      } else {
+        const base = shouldAppend && state.activeDeck ? [...state.activeDeck.questions, ...accepted] : accepted;
+        const newDeck = {
+          id: "ai-deck-" + Date.now(),
+          title: customSeriesName || `${fallbackTitle} (${base.length} Qs)`,
+          questions: base
+        };
+        state.decks.unshift(newDeck);
+        state.activeDeck = newDeck;
+        targetDeckTitle = newDeck.title;
+      }
+      state.game.totalQuestions = state.activeDeck.questions.length;
+      return targetDeckTitle;
+    }
+
+    async function handleGenerateMusicRound() {
+      if (state.isGeneratingAi) return;
+      const feedback = (kind, msg) => setAiGenerationFeedback(kind, msg, "musicGenerationStatus");
+
+      const keyInp = byId("geminiApiKeyInput");
+      const modeSel = byId("geminiStorageModeSelect");
+      const modelSel = byId("geminiModelSelect");
+      const vibeInp = byId("geminiMusicVibeInput");
+      const countInp = byId("geminiMusicCountInput");
+      const seriesNameInp = byId("geminiSeriesNameInput");
+      const appendToggle = byId("geminiAppendToggle");
+      const btn = byId("generateMusicBtn");
+
+      const apiKey = (keyInp ? keyInp.value : getStoredGeminiApiKey()).trim();
+      const model = modelSel ? modelSel.value : state.geminiModel;
+      const vibe = (vibeInp ? vibeInp.value : "").trim() || "Mixed decades, all genres, crowd-pleasing hits";
+      const desired = Math.floor(Number(countInp ? countInp.value : 6));
+      const customSeriesName = (seriesNameInp ? seriesNameInp.value : "").trim();
+      const shouldAppend = !!(appendToggle && appendToggle.checked);
+
+      if (!Number.isFinite(desired) || desired < 1 || desired > 20) {
+        feedback("error", "❌ Enter a number of songs between 1 and 20.");
+        return;
+      }
+      if (!apiKey) {
+        feedback("error", "❌ Missing API key — paste your Gemini API key above first.");
+        if (keyInp) keyInp.focus();
+        return;
+      }
+
+      // This click is a user gesture: unlock audio right away for the upcoming match.
+      unlockAudio();
+
+      state.geminiModel = model;
+      persistGeminiApiKey(apiKey, modeSel ? modeSel.value : state.geminiStorageMode);
+
+      state.isGeneratingAi = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add("opacity-60");
+        btn.textContent = "⏳ Building music round...";
+      }
+
+      try {
+        const excludeLabels = [
+          ...state.seenHistory.map((h) => h.label).filter((l) => l && l.startsWith("🎵")),
+          ...state.activeDeck.questions.filter((q) => q.type === "song_guess").map((q) => `🎵 ${q.title} — ${q.artist}`)
+        ];
+
+        const accepted = [];
+        const rejected = [];
+        let notFound = 0;
+        let netFails = 0;
+        let attempts = 0;
+
+        while (accepted.length < desired && attempts < 3) {
+          attempts++;
+          const needed = desired - accepted.length;
+          const ask = Math.min(30, Math.ceil(needed * 1.6) + 1);
+          feedback("loading", `⏳ Asking Gemini for ${ask} song ideas (pass ${attempts}/3)...`);
+
+          const batch = await callGeminiGenerateSongs({
+            apiKey,
+            model,
+            vibe,
+            count: ask,
+            language: state.aiLanguage,
+            difficulty: state.aiDifficulty,
+            askMode: state.aiAskMode,
+            excludeLabels: [...excludeLabels, ...rejected]
+          });
+
+          for (let i = 0; i < batch.length && accepted.length < desired; i++) {
+            const raw = batch[i] || {};
+            const title = String(raw.title || "").trim();
+            const artist = String(raw.artist || "").trim();
+            if (!title || !artist) continue;
+            if (isDuplicateQuestion({ type: "song_guess", title, artist }, accepted)) continue;
+
+            feedback("loading", `🔎 Checking iTunes: ${title} — ${artist}  (${accepted.length}/${desired} ready)`);
+            let audio = null;
+            try {
+              audio = await findItunesPreview(title, artist);
+              netFails = 0;
+            } catch (e) {
+              netFails++;
+              if (netFails >= 3) {
+                throw new Error("Could not reach the iTunes Search API 3 times in a row. Check your connection or ad-blocker and try 'Test iTunes + Audio'.");
+              }
+              continue;
+            }
+            if (!audio) {
+              notFound++;
+              rejected.push(`🎵 ${title} — ${artist}`);
+              continue;
+            }
+            const q = normalizeQuestionItem({ ...raw, type: "song_guess", audio }, accepted.length);
+            if (q) accepted.push(q);
+          }
+        }
+
+        if (!accepted.length) {
+          throw new Error("No songs with a playable iTunes clip could be verified. Try a different vibe.");
+        }
+
+        const targetTitle = addQuestionsToDecks(accepted, {
+          shouldAppend,
+          customSeriesName,
+          fallbackTitle: `🎵 ${vibe.split(",")[0].trim().slice(0, 22)}`
+        });
+        recordQuestionsInSeenHistory(accepted);
+        savePersistedData();
+        if (state.mode === "host") broadcastSyncedGameState();
+
+        const short = accepted.length < desired ? ` (wanted ${desired}; ${notFound} suggestion(s) had no iTunes clip)` : "";
+        feedback("success", `✅ Added ${accepted.length} verified song question(s) to "${targetTitle}"${short}.`);
+        showToast(`🎵 Music round ready: ${accepted.length} songs!`);
+        render();
+      } catch (err) {
+        const msg = err && err.message ? err.message : "Failed to build music round.";
+        feedback("error", `❌ ${msg}`);
+        showToast(`❌ ${msg}`, 4500);
+      } finally {
+        state.isGeneratingAi = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove("opacity-60");
+          btn.textContent = "🎵 Generate Music Round";
+        }
+      }
+    }
+
+    async function testItunesAndAudio() {
+      const feedback = (kind, msg) => setAiGenerationFeedback(kind, msg, "musicGenerationStatus");
+      feedback("loading", "⏳ Contacting the iTunes Search API...");
+      try {
+        const results = await itunesSearchWithRetry("Mr. Brightside The Killers", "US");
+        const hit = results.find((r) => r.previewUrl);
+        if (!hit) throw new Error("iTunes answered but returned no preview URL.");
+        const url = String(hit.previewUrl).replace(/^http:/, "https:");
+        feedback("loading", `✅ iTunes reachable via ${lastItunesTransport}. Trying to play "${hit.trackName}"...`);
+        audioState.unlocked = true;
+        playQuestionAudio(url);
+        await sleep(2000);
+        const el = getQuizAudioEl();
+        if (el && !el.paused && !audioState.error) {
+          feedback("success", `✅ All good — iTunes works (${lastItunesTransport}) and audio is playing.`);
+        } else if (audioState.error) {
+          feedback("error", "⚠️ iTunes works, but the audio clip failed to load (network / content blocker?).");
+        } else {
+          feedback("error", "⚠️ iTunes works, but the browser blocked autoplay. Unmute the device and try again.");
+        }
+        setTimeout(() => {
+          if (audioState.url === url) stopQuestionAudio();
+        }, 6000);
+      } catch (err) {
+        feedback("error", `❌ ${err && err.message ? err.message : "iTunes test failed."}`);
+      }
+    }
+
+    /*************************************************************************
      * 10. HOST-AS-PLAYER ENGINE (RUNS DIRECTLY ON PHONE 1)
      *************************************************************************/
     function generateRoomCode() {
@@ -3793,6 +4374,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         options: [],
         numberSpec: null,
         orderingItems: [],
+        audio: null,
         timeLeft: state.defaultDuration,
         duration: state.defaultDuration,
         hasLockedAnswer: false,
@@ -3952,10 +4534,9 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         category: state.game.category,
         questionText: state.game.questionText,
         options: state.game.options,
-        audioQuery: state.game.audioQuery || "",
-        audioUrl: state.game.audioUrl || "",
         numberSpec: state.game.numberSpec,
         orderingItems: state.game.orderingItems,
+        audio: state.game.audio ? { url: state.game.audio.url } : null,
         timeLeft: state.game.timeLeft,
         duration: state.game.duration,
         questionTimer: state.questionTimer,
@@ -3976,12 +4557,22 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       });
     }
 
-    function hostStartMatch() {
+    async function hostStartMatch() {
       const activePlayers = Object.values(state.hostEngine.roster).filter((p) => p.connected);
       if (activePlayers.length < 2 && !state.allowSoloPractice) {
         showToast("Share the invite link with Player 2 first, or enable Solo Practice!");
         return;
       }
+      if (state.preparingMatch) return;
+
+      state.preparingMatch = true;
+      try {
+        const ready = await ensureSongPreviews();
+        if (!ready) return;
+      } finally {
+        state.preparingMatch = false;
+      }
+
       if (!state.activeDeck || !Array.isArray(state.activeDeck.questions) || !state.activeDeck.questions.length) {
         showToast("Your selected question series is empty — generate or import questions first!");
         return;
@@ -4014,7 +4605,6 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     function hostStartQuestion(index) {
-      stopQuestionAudio();
       clearInterval(state.hostEngine.qTimerInterval);
       clearInterval(state.hostEngine.revealInterval);
       clearTimeout(state.hostEngine.revealTimeout);
@@ -4044,19 +4634,20 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       state.game.timeLeft = roundDuration;
       state.game.revealInfo = null;
 
-      state.game.options = q.type === "multiple_choice" ? q.options : [];
-      state.game.audioQuery = q.audioQuery || "";
-      state.game.audioUrl = q.audioUrl || "";
-      state.game.audioDebug = q.audioDebug || "";
-      state.game.audioPlaying = false;
+      state.game.options = isChoiceType(q.type) ? q.options : [];
       state.game.numberSpec =
         q.type === "number_guess"
           ? { unit: q.unit }
           : null;
       state.game.orderingItems =
         q.type === "ordering" ? createShuffledOrderingList(q.correctOrder) : [];
+      state.game.audio =
+        q.type === "song_guess" && q.audio && isSafeMediaUrl(q.audio.url) ? { url: q.audio.url } : null;
 
       initializeLocalDraftForQuestion();
+
+      if (state.game.audio) playQuestionAudio(state.game.audio.url);
+      else stopQuestionAudio();
 
       playTone(680, 0.12, "triangle", 0.06);
       broadcastSyncedGameState();
@@ -4109,7 +4700,6 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     function hostTriggerAutoReveal() {
-      stopQuestionAudio();
       clearInterval(state.hostEngine.qTimerInterval);
       clearInterval(state.hostEngine.revealInterval);
       clearTimeout(state.hostEngine.revealTimeout);
@@ -4157,6 +4747,15 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         correctHeadline: answerReveal.headline,
         sequenceList: answerReveal.sequenceList,
         note: q.note || "",
+        track:
+          q.type === "song_guess"
+            ? {
+                title: q.title,
+                artist: q.artist,
+                artwork: q.audio && q.audio.artwork ? q.audio.artwork : "",
+                year: q.audio && q.audio.year ? q.audio.year : ""
+              }
+            : null,
         playerResults: results
       };
 
@@ -4190,41 +4789,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       }, revealSecs * 1000);
     }
 
-    function hostReturnToLobby() {
-      stopQuestionAudio();
-      clearInterval(state.hostEngine.qTimerInterval);
-      clearInterval(state.hostEngine.revealInterval);
-      clearTimeout(state.hostEngine.revealTimeout);
-      Object.values(state.hostEngine.roster).forEach((p) => {
-        p.currentSubmission = null;
-        p.answerTimeMs = null;
-      });
-      state.game.phase = "lobby";
-      state.game.audioQuery = "";
-      state.game.audioUrl = "";
-      state.game.revealInfo = null;
-      broadcastSyncedGameState();
-      playTone(620, 0.08, "triangle", 0.05);
-      render();
-    }
-
-    function hostSkipRevealTimer() {
-      clearInterval(state.hostEngine.revealInterval);
-      clearTimeout(state.hostEngine.revealTimeout);
-      if (state.game.phase !== "reveal") return;
-      const nextIdx = state.game.qIndex + 1;
-      if (nextIdx < state.activeDeck.questions.length) {
-        hostStartQuestion(nextIdx);
-      } else {
-        hostFinishPodium();
-      }
-    }
-
     function hostFinishPodium() {
-      stopQuestionAudio();
-      clearInterval(state.hostEngine.qTimerInterval);
-      clearInterval(state.hostEngine.revealInterval);
-      clearTimeout(state.hostEngine.revealTimeout);
       const ranked = Object.values(state.hostEngine.roster)
         .filter((p) => p.connected)
         .sort((a, b) => b.score - a.score)
@@ -4264,6 +4829,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       state.matchHistory = state.matchHistory.slice(0, 20);
       savePersistedData();
 
+      stopQuestionAudio();
       state.game.phase = "podium";
       state.game.podiumLeaderboard = ranked;
       playFanfare();
@@ -4422,10 +4988,10 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       state.game.category = incoming.category;
       state.game.questionText = incoming.questionText;
       state.game.options = incoming.options || [];
-      state.game.audioQuery = incoming.audioQuery || "";
-      state.game.audioUrl = incoming.audioUrl || "";
       state.game.numberSpec = incoming.numberSpec || null;
       state.game.orderingItems = incoming.orderingItems || [];
+      state.game.audio =
+        incoming.audio && isSafeMediaUrl(incoming.audio.url) ? { url: String(incoming.audio.url) } : null;
       state.game.timeLeft = incoming.timeLeft;
       state.game.duration = incoming.duration;
       state.game.revealInfo = incoming.revealInfo;
@@ -4450,6 +5016,8 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       if (incoming.phase === "question" && (prevPhase !== "question" || prevQIndex !== incoming.qIndex)) {
         clearInterval(state.guestClient.localRevealInterval);
         initializeLocalDraftForQuestion();
+        if (state.game.audio) playQuestionAudio(state.game.audio.url);
+        else stopQuestionAudio();
         playTone(660, 0.1, "triangle", 0.06);
 
         clearInterval(state.guestClient.localTimerInterval);
@@ -4484,12 +5052,8 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         }, 100);
       }
 
-      if (incoming.phase === "lobby") {
-        clearInterval(state.guestClient.localTimerInterval);
-        clearInterval(state.guestClient.localRevealInterval);
-      }
-
       if (incoming.phase === "podium" && prevPhase !== "podium") {
+        stopQuestionAudio();
         clearInterval(state.guestClient.localTimerInterval);
         clearInterval(state.guestClient.localRevealInterval);
         playFanfare();
@@ -5522,51 +6086,24 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
 
           ${
             isHost
-              ? `<div class="space-y-2.5 pt-1">
-                  <div>
-                    <label for="podiumDeckSelect" class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted mb-1">
-                      Next Quiz / Saved Series
-                    </label>
-                    <select
-                      id="podiumDeckSelect"
-                      class="w-full px-3 py-2.5 rounded-2xl th-inset border th-border focus:outline-none text-xs font-bold th-text-main"
-                    >
-                      ${[DEFAULT_DECK, ...state.decks]
-                        .map(
-                          (d) =>
-                            `<option value="${escapeHtml(d.id)}" ${d.id === state.activeDeck.id ? "selected" : ""}>${escapeHtml(
-                              d.title
-                            )} (${d.questions.length} Qs)</option>`
-                        )
-                        .join("")}
-                    </select>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      data-action="open-ai-studio"
-                      class="py-3 px-3 rounded-2xl th-pill-gold border font-extrabold text-xs cursor-pointer"
-                    >
-                      ✨ AI Studio
-                    </button>
-                    <button
-                      type="button"
-                      data-action="return-to-lobby"
-                      class="py-3 px-3 rounded-2xl th-inset hover:opacity-90 border th-border th-text-main font-extrabold text-xs cursor-pointer"
-                    >
-                      ↩ Back to Lobby
-                    </button>
-                  </div>
+              ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    data-action="open-importer"
+                    class="py-3.5 px-4 rounded-2xl th-inset hover:opacity-90 border th-text-main font-extrabold text-xs sm:text-sm cursor-pointer"
+                  >
+                    📥 Import New Quiz
+                  </button>
                   <button
                     type="button"
                     data-action="start-match"
-                    class="w-full py-3.5 px-4 rounded-2xl th-btn-primary font-black text-xs sm:text-sm shadow-lg cursor-pointer"
+                    class="py-3.5 px-4 rounded-2xl th-btn-primary font-black text-xs sm:text-sm shadow-lg cursor-pointer"
                   >
-                    Play Rematch ↻ (${escapeHtml(state.activeDeck.title)})
+                    Play Rematch ↻
                   </button>
                 </div>`
               : `<div class="p-3 rounded-2xl th-inset border text-center text-xs th-text-muted">
-                  Host can switch quizzes, generate a new AI round, or return to the lobby together!
+                  Host can start a rematch or load a new Gemini quiz right from their phone!
                 </div>`
           }
         </div>
@@ -5593,7 +6130,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
             </div>
           </div>
         `;
-      } else if (g.qType === "multiple_choice") {
+      } else if (isChoiceType(g.qType)) {
         inputArea = `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             ${(g.options || [])
@@ -5754,50 +6291,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
             <h2 class="text-base sm:text-lg font-black th-text-main leading-snug pt-1">
               ${escapeHtml(g.questionText || "")}
             </h2>
-            ${
-              g.audioUrl
-                ? state.mode === "host"
-                  ? `<div class="mt-2 p-3 rounded-2xl th-inset border border-amber-400/40 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        id="hostAudioToggleBtn"
-                        data-action="toggle-question-audio"
-                        class="flex-1 py-2.5 px-3 rounded-xl th-btn-gold font-black text-xs flex items-center justify-center gap-1.5 shadow cursor-pointer"
-                      >
-                        <span>${g.audioPlaying ? "⏸" : "▶️"}</span> ${g.audioPlaying ? "Pause 30s Clip" : "Play 30s Clip"}
-                      </button>
-                      <button
-                        type="button"
-                        data-action="replay-question-audio"
-                        class="px-3 py-2.5 rounded-xl th-card border th-border font-extrabold text-xs th-text-main cursor-pointer"
-                        title="Replay from start"
-                      >
-                        ↻ Replay
-                      </button>
-                    </div>`
-                  : `<div class="mt-2 px-3 py-2 rounded-xl th-inset border th-border text-center text-[11px] font-bold th-text-accent">
-                      🎵 Listening on Host phone
-                    </div>`
-                : g.audioQuery
-                ? `<div class="mt-1 space-y-1">
-                    <div class="text-[10px] font-bold th-text-muted opacity-80">🎵 No preview found for this track — answer the question normally.</div>
-                    <div class="px-2 py-1 rounded-lg th-inset border th-border text-[9px] font-mono text-amber-300/90 break-all">DEBUG: ${escapeHtml(g.audioDebug || ("query=" + g.audioQuery))}</div>
-                  </div>`
-                : ""
-            }
-            ${
-              state.mode === "host"
-                ? `<div class="flex justify-end pt-1">
-                    <button
-                      type="button"
-                      data-action="skip-question-timer"
-                      class="px-2.5 py-1 rounded-xl th-inset border th-border text-[10px] font-extrabold th-text-muted hover:text-white cursor-pointer"
-                    >
-                      ⏭ Skip Timer
-                    </button>
-                  </div>`
-                : ""
-            }
+            ${g.audio ? renderAudioPanel() : ""}
           </div>
 
           <div class="rounded-3xl th-card-grad border p-4 sm:p-5 shadow-xl">
@@ -5853,6 +6347,22 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
               }
             </div>
             ${
+              info.track
+                ? `<div class="flex items-center gap-3 p-2.5 rounded-2xl th-inset border th-border text-left">
+                    ${
+                      isSafeMediaUrl(info.track.artwork)
+                        ? `<img src="${escapeHtml(info.track.artwork)}" alt="" referrerpolicy="no-referrer" class="w-16 h-16 rounded-xl shrink-0 object-cover" />`
+                        : `<div class="w-16 h-16 rounded-xl th-card border th-border flex items-center justify-center text-2xl shrink-0">🎵</div>`
+                    }
+                    <div class="min-w-0">
+                      <div class="text-sm font-black th-text-main break-words">${escapeHtml(info.track.title || "")}</div>
+                      <div class="text-xs font-bold th-text-gold break-words">${escapeHtml(info.track.artist || "")}</div>
+                      ${info.track.year ? `<div class="text-[10px] th-text-muted">${escapeHtml(info.track.year)}</div>` : ""}
+                    </div>
+                  </div>`
+                : ""
+            }
+            ${
               info.note
                 ? `<p class="text-xs th-text-muted leading-relaxed">💡 ${escapeHtml(info.note)}</p>`
                 : ""
@@ -5887,19 +6397,8 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           </div>
 
           <div class="space-y-1.5 px-1">
-            <div class="flex items-center justify-between gap-2 text-[11px] font-bold th-text-muted">
+            <div class="flex items-center justify-between text-[11px] font-bold th-text-muted">
               <span id="autoAdvanceLabel">${isLast ? `Final podium in ${Math.max(1, Math.ceil(rem))}s...` : `Next question in ${Math.max(1, Math.ceil(rem))}s...`}</span>
-              ${
-                state.mode === "host"
-                  ? `<button
-                      type="button"
-                      data-action="skip-reveal-timer"
-                      class="px-2.5 py-1 rounded-xl th-pill-gold border text-[10px] font-extrabold cursor-pointer"
-                    >
-                      ${isLast ? "Show Podium →" : "Next Question →"}
-                    </button>`
-                  : ""
-              }
             </div>
             <div class="w-full h-2 rounded-full th-inset overflow-hidden border th-border">
               <div id="autoAdvanceBar" class="h-full bg-amber-400 transition-all duration-100" style="width:${pct}%;"></div>
@@ -5913,6 +6412,11 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
      * 15. MASTER RENDER & UNIFIED DELEGATED EVENT LISTENERS
      *************************************************************************/
     function render() {
+      renderCore();
+      updateAudioPanelDom();
+    }
+
+    function renderCore() {
       const mainEl = document.getElementById("mainView");
       if (!mainEl) return;
 
@@ -5934,6 +6438,11 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     function bindDelegatedEvents() {
+      // Unlock the shared <audio> element on the first real user gesture.
+      document.addEventListener("click", unlockAudio, true);
+      document.addEventListener("touchend", unlockAudio, true);
+      bindAudioEvents();
+
       document.addEventListener("click", (e) => {
         const target = e.target.closest("[data-action]");
         if (!target) return;
@@ -6122,21 +6631,6 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           case "start-match":
             hostStartMatch();
             break;
-          case "return-to-lobby":
-            hostReturnToLobby();
-            break;
-          case "skip-question-timer":
-            if (state.mode === "host") hostTriggerAutoReveal();
-            break;
-          case "skip-reveal-timer":
-            if (state.mode === "host") hostSkipRevealTimer();
-            break;
-          case "toggle-question-audio":
-            toggleQuestionAudio();
-            break;
-          case "replay-question-audio":
-            replayQuestionAudio();
-            break;
           case "pick-mc": {
             const idx = Number(target.getAttribute("data-index"));
             handleTapMultipleChoice(idx);
@@ -6165,6 +6659,36 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           case "submit-ordering":
             submitOrderingAnswer();
             break;
+          case "toggle-audio":
+            toggleQuestionAudio();
+            break;
+          case "replay-audio":
+            replayQuestionAudio();
+            break;
+          case "generate-music-round":
+            handleGenerateMusicRound();
+            break;
+          case "test-itunes":
+            testItunesAndAudio();
+            break;
+          case "set-ai-ask": {
+            const ask = target.getAttribute("data-ask");
+            if (ask) {
+              state.aiAskMode = ask;
+              syncAiStudioOptionButtons();
+              playTone(660, 0.04, "sine", 0.03);
+            }
+            break;
+          }
+          case "apply-music-topic": {
+            const topic = target.getAttribute("data-topic");
+            const vibeInp = byId("geminiMusicVibeInput");
+            if (vibeInp && topic) {
+              vibeInp.value = topic;
+              playTone(720, 0.05, "triangle", 0.04);
+            }
+            break;
+          }
         }
       });
 
@@ -6198,7 +6722,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
           toggleSpoilerShield();
         } else if (id === "savedDecksDropdown") {
           selectSavedDeckFromDropdown();
-        } else if (id === "lobbyDeckSelect" || id === "podiumDeckSelect") {
+        } else if (id === "lobbyDeckSelect") {
           selectActiveDeckById(e.target.value);
         } else if (id === "soloPracticeCheckbox") {
           state.allowSoloPractice = e.target.checked;
