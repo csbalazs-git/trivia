@@ -2466,81 +2466,77 @@
       });
     }
 
-    async function fetchItunesPreviewWithDebug(query, timeoutMs = 5000) {
+    const ITUNES_PREVIEW_CACHE = new Map();
+
+    async function fetchWithTimeout(url, timeoutMs = 2500) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        return await fetch(url, controller ? { signal: controller.signal } : undefined);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function fetchItunesPreviewWithDebug(query, { timeoutMs = 2500, countries = ["US", "GB", "HU"] } = {}) {
       const clean = sanitizeItunesQuery(query);
       if (!clean) {
         return { url: "", debug: `Empty query (raw: "${String(query || "")}")` };
       }
+      if (ITUNES_PREVIEW_CACHE.has(clean)) {
+        return ITUNES_PREVIEW_CACHE.get(clean);
+      }
 
-      const countries = ["US", "GB", "HU"];
       const encodedTerm = encodeURIComponent(clean).replace(/%20/g, "+");
       const trace = [];
 
-      for (const country of countries) {
+      for (let i = 0; i < countries.length; i++) {
+        const country = countries[i];
         const url = `https://itunes.apple.com/search?term=${encodedTerm}&media=music&entity=song&country=${country}&limit=3`;
-        let data = null;
-        let fetchNote = "";
 
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
         try {
-          const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
-          if (res.ok) {
-            data = await res.json();
-            fetchNote = `fetch:ok(n=${Array.isArray(data?.results) ? data.results.length : 0})`;
-          } else {
-            fetchNote = `fetch:HTTP_${res.status}`;
-            console.warn("[iTunes preview HTTP]", country, res.status, clean);
+          const res = await fetchWithTimeout(url, timeoutMs);
+          if (res.status === 429) {
+            trace.push(`${country}[HTTP_429]`);
+            // Back off once before trying the next storefront; stop if still throttled
+            await new Promise((r) => setTimeout(r, 1200));
+            if (i > 0) break;
+            continue;
           }
+          if (!res.ok) {
+            trace.push(`${country}[HTTP_${res.status}]`);
+            continue;
+          }
+          const data = await res.json();
+          const match = Array.isArray(data?.results)
+            ? data.results.find((t) => typeof t?.previewUrl === "string" && t.previewUrl.length > 0)
+            : null;
+
+          if (match) {
+            const result = { url: String(match.previewUrl), debug: `${country}: OK` };
+            ITUNES_PREVIEW_CACHE.set(clean, result);
+            return result;
+          }
+          trace.push(`${country}[empty]`);
         } catch (err) {
-          const errName = err && err.name ? err.name : "Err";
-          const errMsg = err && err.message ? err.message : String(err);
-          fetchNote = `fetch:${errName}(${errMsg.slice(0, 40)})`;
-          console.warn("[iTunes preview fetch error, trying JSONP]", country, clean, err);
-        } finally {
-          if (timer) clearTimeout(timer);
-        }
-
-        // Fallback: CORS proxy if direct fetch failed on mobile
-        if (!data || !Array.isArray(data.results)) {
-          try {
-            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-            const pRes = await fetch(proxyUrl);
-            if (pRes.ok) {
-              data = await pRes.json();
-              fetchNote += `,proxy:ok(n=${Array.isArray(data?.results) ? data.results.length : 0})`;
-            } else {
-              fetchNote += `,proxy:HTTP_${pRes.status}`;
-            }
-          } catch (pErr) {
-            fetchNote += `,proxy:err`;
-          }
-        }
-
-        let jsonpNote = "";
-        if (!data || !Array.isArray(data.results)) {
-          data = await fetchItunesJsonp(url, timeoutMs);
-          if (data && Array.isArray(data.results)) {
-            jsonpNote = `,jsonp:ok(n=${data.results.length})`;
+          const name = err?.name || "Err";
+          trace.push(`${country}[${name}]`);
+          // Likely rate-limited/reset by WebKit; avoid stacking slow proxy/JSONP retries
+          if (i === 0) {
+            await new Promise((r) => setTimeout(r, 900));
           } else {
-            jsonpNote = ",jsonp:fail/timeout";
+            break;
           }
         }
-
-        const results = data && Array.isArray(data.results) ? data.results : [];
-        const match = results.find(
-          (track) => track && typeof track.previewUrl === "string" && track.previewUrl.length > 0
-        );
-        if (match) {
-          return { url: String(match.previewUrl), debug: `${country}: OK` };
-        }
-        trace.push(`${country}[${fetchNote}${jsonpNote}]`);
       }
-      return { url: "", debug: `q="${clean}" | ${trace.join(" ")}` };
+
+      const fallback = { url: "", debug: `q="${clean}" | ${trace.join(" ")}` };
+      ITUNES_PREVIEW_CACHE.set(clean, fallback);
+      return fallback;
     }
 
-    async function fetchItunesPreviewUrl(query, timeoutMs = 5000) {
-      const res = await fetchItunesPreviewWithDebug(query, timeoutMs);
+    async function fetchItunesPreviewUrl(query, timeoutMs = 2500) {
+      const res = await fetchItunesPreviewWithDebug(query, { timeoutMs });
       return res.url;
     }
 
@@ -3087,20 +3083,28 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
   }
 ]`;
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.9,
-            responseMimeType: "application/json"
-          }
-        })
-      });
+      const geminiController = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const geminiTimer = geminiController ? setTimeout(() => geminiController.abort(), 30000) : null;
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: "POST",
+          signal: geminiController ? geminiController.signal : undefined,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.9,
+              responseMimeType: "application/json"
+            }
+          })
+        });
+      } finally {
+        if (geminiTimer) clearTimeout(geminiTimer);
+      }
 
       if (!response.ok) {
         const errBody = await response.text().catch(() => "");
@@ -3244,23 +3248,41 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
 
         const audioQuestions = accepted.filter((q) => q.audioQuery && !q.audioUrl);
         if (audioQuestions.length > 0) {
-          for (let i = 0; i < audioQuestions.length; i++) {
-            const q = audioQuestions[i];
-            setAiGenerationFeedback(
-              "loading",
-              `🎵 Looking up 30s iTunes preview ${i + 1}/${audioQuestions.length}...`
-            );
-            const previewRes = await fetchItunesPreviewWithDebug(q.audioQuery);
-            if (previewRes.url) {
-              q.audioUrl = previewRes.url;
-              q.audioDebug = "";
-            } else {
-              q.audioDebug = previewRes.debug;
+          let completed = 0;
+          let nextIdx = 0;
+          const concurrency = Math.min(2, audioQuestions.length);
+
+          setAiGenerationFeedback(
+            "loading",
+            `🎵 Looking up ${audioQuestions.length} iTunes preview(s) (0/${audioQuestions.length})...`
+          );
+
+          const worker = async (workerId) => {
+            if (workerId > 0) {
+              await new Promise((r) => setTimeout(r, 350));
             }
-            if (i < audioQuestions.length - 1) {
-              await new Promise((r) => setTimeout(r, 250));
+            while (nextIdx < audioQuestions.length) {
+              const idx = nextIdx++;
+              const q = audioQuestions[idx];
+              const previewRes = await fetchItunesPreviewWithDebug(q.audioQuery, {
+                timeoutMs: 2500,
+                countries: ["US", "GB"]
+              });
+              if (previewRes.url) {
+                q.audioUrl = previewRes.url;
+                q.audioDebug = "";
+              } else {
+                q.audioDebug = previewRes.debug;
+              }
+              completed++;
+              setAiGenerationFeedback(
+                "loading",
+                `🎵 Looking up iTunes previews (${completed}/${audioQuestions.length})...`
+              );
             }
-          }
+          };
+
+          await Promise.allSettled(Array.from({ length: concurrency }, (_, w) => worker(w)));
         }
 
         let targetDeckTitle = "";
