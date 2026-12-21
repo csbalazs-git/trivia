@@ -2039,6 +2039,7 @@
       aiDifficulty: "Medium",
       aiAskMode: "mixed",
       preparingMatch: false,
+      musicMode: "host", // 'host' = only the host phone plays clips, 'all' = every phone
       isGeneratingAi: false,
       seriesTotals: {},
       seriesMatchesPlayed: 0,
@@ -2112,7 +2113,10 @@
         const url = new URL(String(u));
         if (url.protocol !== "https:") return false;
         const h = url.hostname.toLowerCase();
-        return h === "apple.com" || h.endsWith(".apple.com") || h.endsWith(".mzstatic.com");
+        return (
+          h === "apple.com" || h.endsWith(".apple.com") || h.endsWith(".mzstatic.com") ||
+          h.endsWith(".dzcdn.net") || h.endsWith(".deezer.com")
+        );
       } catch (e) {
         return false;
       }
@@ -2185,7 +2189,8 @@
           url: String(audioUrl),
           trackId: rawAudio && rawAudio.trackId ? rawAudio.trackId : null,
           artwork: rawAudio && isSafeMediaUrl(rawAudio.artwork) ? String(rawAudio.artwork) : "",
-          year: rawAudio && rawAudio.year ? String(rawAudio.year).slice(0, 4) : ""
+          year: rawAudio && rawAudio.year ? String(rawAudio.year).slice(0, 4) : "",
+          source: rawAudio && rawAudio.source === "deezer" ? "deezer" : "itunes"
         };
       }
 
@@ -2609,6 +2614,7 @@
         const rawSettings = localStorage.getItem(STORAGE_SETTINGS_KEY);
         if (rawSettings) {
           const cfg = JSON.parse(rawSettings);
+          if (cfg.musicMode === "all" || cfg.musicMode === "host") state.musicMode = cfg.musicMode;
           if ([0, 20, 30, 40].includes(Number(cfg.questionTimer))) {
             state.questionTimer = Number(cfg.questionTimer);
           }
@@ -2666,7 +2672,8 @@
           JSON.stringify({
             questionTimer: state.questionTimer,
             defaultDuration: state.defaultDuration,
-            revealDuration: state.revealDuration
+            revealDuration: state.revealDuration,
+            musicMode: state.musicMode
           })
         );
       } catch (e) {}
@@ -3899,6 +3906,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       const url =
         "https://itunes.apple.com/search?term=" + encodeURIComponent(term) +
         "&media=music&entity=song&limit=15&country=" + encodeURIComponent(country);
+      let fetchMsg = "";
       try {
         const r = await fetch(url);
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3906,9 +3914,14 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         lastItunesTransport = "fetch";
         return Array.isArray(data.results) ? data.results : [];
       } catch (e) {
+        fetchMsg = e && e.message ? e.message : String(e);
+      }
+      try {
         const data = await jsonpFetch(url);
         lastItunesTransport = "JSONP";
         return Array.isArray(data.results) ? data.results : [];
+      } catch (e) {
+        throw new Error(`iTunes unreachable (fetch: ${fetchMsg}; JSONP: ${e && e.message ? e.message : e})`);
       }
     }
 
@@ -3980,36 +3993,118 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       };
     }
 
-    // Returns audio info, null (song not found), or throws when iTunes can't be reached at all.
-    async function findItunesPreview(title, artist) {
-      const term = `${title} ${artist}`;
-      let sawSuccess = false;
-      for (const country of ["US", "HU"]) {
-        let results = [];
-        try {
-          results = await itunesSearchWithRetry(term, country);
-          sawSuccess = true;
-        } catch (e) {
-          continue;
+    const providerState = { itunesFails: 0 };
+
+    function resetProviderState() {
+      providerState.itunesFails = 0;
+    }
+
+    function pickBestResult(results, title, artist) {
+      let best = null;
+      let bestScore = 0;
+      results.forEach((r) => {
+        const sc = scoreItunesResult(r, title, artist);
+        if (sc > bestScore) {
+          best = r;
+          bestScore = sc;
         }
-        let best = null;
-        let bestScore = 0;
-        results.forEach((r) => {
-          const sc = scoreItunesResult(r, title, artist);
-          if (sc > bestScore) {
-            best = r;
-            bestScore = sc;
+      });
+      return best;
+    }
+
+    /* ---------- Deezer fallback (30s mp3 previews, JSONP so no CORS issues) ---------- */
+    function deezerToResult(d) {
+      return {
+        trackName: d.title_short || d.title || "",
+        artistName: d.artist && d.artist.name ? d.artist.name : "",
+        collectionName: d.album && d.album.title ? d.album.title : "",
+        previewUrl: d.preview && isSafeMediaUrl(d.preview) ? d.preview : "",
+        artworkUrl: d.album && (d.album.cover_medium || d.album.cover) ? d.album.cover_medium || d.album.cover : "",
+        id: d.id
+      };
+    }
+
+    async function deezerQuery(q) {
+      await itunesThrottle();
+      const url = "https://api.deezer.com/search?limit=15&output=jsonp&q=" + encodeURIComponent(q);
+      const data = await jsonpFetch(url);
+      return data && Array.isArray(data.data) ? data.data.map(deezerToResult) : [];
+    }
+
+    async function deezerSearch(title, artist) {
+      const t = String(title).replace(/"/g, " ");
+      const a = String(artist).replace(/"/g, " ");
+      let results = await deezerQuery(`artist:"${a}" track:"${t}"`);
+      if (!results.length) results = await deezerQuery(`${t} ${a}`);
+      return results;
+    }
+
+    async function deezerFreshPreview(trackId) {
+      await itunesThrottle();
+      const data = await jsonpFetch("https://api.deezer.com/track/" + encodeURIComponent(trackId) + "?output=jsonp");
+      return data && data.preview && isSafeMediaUrl(data.preview) ? data.preview : null;
+    }
+
+    function buildAudioFromDeezer(r) {
+      return {
+        url: r.previewUrl,
+        trackId: r.id || null,
+        artwork: isSafeMediaUrl(r.artworkUrl) ? r.artworkUrl : "",
+        year: "",
+        source: "deezer"
+      };
+    }
+
+    function renderHostSpeakerNote() {
+      return `
+        <div class="p-3 rounded-2xl th-inset border th-border flex items-center gap-3">
+          <span class="text-2xl">🔊</span>
+          <div class="text-xs font-bold th-text-main">Listen to the host's phone — the music is playing there!</div>
+        </div>
+      `;
+    }
+
+    // Returns audio info, null (song not found anywhere), or throws when no provider can be reached.
+    async function findItunesPreview(title, artist) {
+      let anyReachable = false;
+
+      if (providerState.itunesFails < 2) {
+        for (const country of ["US", "HU"]) {
+          try {
+            const results = await itunesSearchWithRetry(`${title} ${artist}`, country);
+            anyReachable = true;
+            providerState.itunesFails = 0;
+            const best = pickBestResult(results, title, artist);
+            if (best) return buildAudioFromResult(best);
+          } catch (e) {
+            providerState.itunesFails++;
+            break;
           }
-        });
-        if (best) return buildAudioFromResult(best);
+        }
       }
-      if (!sawSuccess) throw new Error("ITUNES_NETWORK");
+
+      try {
+        const results = await deezerSearch(title, artist);
+        anyReachable = true;
+        const best = pickBestResult(results, title, artist);
+        if (best) return buildAudioFromDeezer(best);
+      } catch (e) {}
+
+      if (!anyReachable) throw new Error("ITUNES_NETWORK");
       return null;
     }
 
     // Songs imported from JSON without a clip get resolved right before the match starts.
     async function ensureSongPreviews() {
       const qs = state.activeDeck.questions || [];
+      resetProviderState();
+      const stale = qs.filter((q) => q.type === "song_guess" && q.audio && q.audio.source === "deezer" && q.audio.trackId);
+      for (const q of stale) {
+        try {
+          const fresh = await deezerFreshPreview(q.audio.trackId);
+          if (fresh) q.audio.url = fresh;
+        } catch (e) {}
+      }
       const missing = qs.filter((q) => q.type === "song_guess" && !(q.audio && q.audio.url));
       if (!missing.length) return true;
 
@@ -4172,6 +4267,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
 
       // This click is a user gesture: unlock audio right away for the upcoming match.
       unlockAudio();
+      resetProviderState();
 
       state.geminiModel = model;
       persistGeminiApiKey(apiKey, modeSel ? modeSel.value : state.geminiStorageMode);
@@ -4227,7 +4323,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             } catch (e) {
               netFails++;
               if (netFails >= 3) {
-                throw new Error("Could not reach the iTunes Search API 3 times in a row. Check your connection or ad-blocker and try 'Test iTunes + Audio'.");
+                throw new Error("Could not reach iTunes or Deezer 3 times in a row. Check your connection, Private Relay / VPN or content blockers, then try 'Test iTunes + Audio'.");
               }
               continue;
             }
@@ -4274,30 +4370,61 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
 
     async function testItunesAndAudio() {
       const feedback = (kind, msg) => setAiGenerationFeedback(kind, msg, "musicGenerationStatus");
-      feedback("loading", "⏳ Contacting the iTunes Search API...");
+      resetProviderState();
+      const report = [];
+      let url = "";
+      let label = "";
+
+      feedback("loading", "⏳ Trying iTunes...");
       try {
         const results = await itunesSearchWithRetry("Mr. Brightside The Killers", "US");
         const hit = results.find((r) => r.previewUrl);
-        if (!hit) throw new Error("iTunes answered but returned no preview URL.");
-        const url = String(hit.previewUrl).replace(/^http:/, "https:");
-        feedback("loading", `✅ iTunes reachable via ${lastItunesTransport}. Trying to play "${hit.trackName}"...`);
-        audioState.unlocked = true;
-        playQuestionAudio(url);
-        await sleep(2000);
-        const el = getQuizAudioEl();
-        if (el && !el.paused && !audioState.error) {
-          feedback("success", `✅ All good — iTunes works (${lastItunesTransport}) and audio is playing.`);
-        } else if (audioState.error) {
-          feedback("error", "⚠️ iTunes works, but the audio clip failed to load (network / content blocker?).");
+        if (hit) {
+          url = String(hit.previewUrl).replace(/^http:/, "https:");
+          label = `iTunes via ${lastItunesTransport}`;
         } else {
-          feedback("error", "⚠️ iTunes works, but the browser blocked autoplay. Unmute the device and try again.");
+          report.push("iTunes answered but had no preview");
         }
-        setTimeout(() => {
-          if (audioState.url === url) stopQuestionAudio();
-        }, 6000);
-      } catch (err) {
-        feedback("error", `❌ ${err && err.message ? err.message : "iTunes test failed."}`);
+      } catch (e) {
+        report.push(e && e.message ? e.message : "iTunes failed");
       }
+
+      if (!url) {
+        feedback("loading", "⏳ iTunes failed — trying Deezer...");
+        try {
+          const results = await deezerSearch("Mr. Brightside", "The Killers");
+          const hit = results.find((r) => r.previewUrl);
+          if (hit) {
+            url = hit.previewUrl;
+            label = "Deezer (fallback)";
+          } else {
+            report.push("Deezer answered but had no preview");
+          }
+        } catch (e) {
+          report.push("Deezer: " + (e && e.message ? e.message : "failed"));
+        }
+      }
+
+      if (!url) {
+        feedback("error", "❌ Neither iTunes nor Deezer could be reached. " + report.join(" | "));
+        return;
+      }
+
+      feedback("loading", `✅ ${label} works. Trying to play a clip...`);
+      audioState.unlocked = true;
+      playQuestionAudio(url);
+      await sleep(2000);
+      const el = getQuizAudioEl();
+      if (el && !el.paused && !audioState.error) {
+        feedback("success", `✅ All good — ${label}, and audio is playing.` + (report.length ? ` (First try: ${report.join(" | ")})` : ""));
+      } else if (audioState.error) {
+        feedback("error", `⚠️ ${label} works, but the clip failed to load (network / content blocker?).`);
+      } else {
+        feedback("error", `⚠️ ${label} works, but the browser blocked autoplay. Unmute the phone and try again.`);
+      }
+      setTimeout(() => {
+        if (audioState.url === url) stopQuestionAudio();
+      }, 6000);
     }
 
     /*************************************************************************
@@ -4536,7 +4663,8 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         options: state.game.options,
         numberSpec: state.game.numberSpec,
         orderingItems: state.game.orderingItems,
-        audio: state.game.audio ? { url: state.game.audio.url } : null,
+        audio: state.game.audio ? { url: state.musicMode === "all" ? state.game.audio.url : "" } : null,
+        musicMode: state.musicMode,
         timeLeft: state.game.timeLeft,
         duration: state.game.duration,
         questionTimer: state.questionTimer,
@@ -4990,8 +5118,10 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       state.game.options = incoming.options || [];
       state.game.numberSpec = incoming.numberSpec || null;
       state.game.orderingItems = incoming.orderingItems || [];
-      state.game.audio =
-        incoming.audio && isSafeMediaUrl(incoming.audio.url) ? { url: String(incoming.audio.url) } : null;
+      state.game.audio = incoming.audio
+        ? { url: isSafeMediaUrl(incoming.audio.url) ? String(incoming.audio.url) : "" }
+        : null;
+      state.musicMode = incoming.musicMode === "all" ? "all" : "host";
       state.game.timeLeft = incoming.timeLeft;
       state.game.duration = incoming.duration;
       state.game.revealInfo = incoming.revealInfo;
@@ -5016,7 +5146,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       if (incoming.phase === "question" && (prevPhase !== "question" || prevQIndex !== incoming.qIndex)) {
         clearInterval(state.guestClient.localRevealInterval);
         initializeLocalDraftForQuestion();
-        if (state.game.audio) playQuestionAudio(state.game.audio.url);
+        if (state.game.audio && state.game.audio.url) playQuestionAudio(state.game.audio.url);
         else stopQuestionAudio();
         playTone(660, 0.1, "triangle", 0.06);
 
@@ -5870,6 +6000,22 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
                     </div>
                   </div>
 
+                  ${
+                    (state.activeDeck.questions || []).some((q) => q.type === "song_guess")
+                      ? `<div class="space-y-1">
+                          <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">🎵 Music plays on</span>
+                          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl th-inset border th-border">
+                            <button type="button" data-action="set-music-mode" data-mode="host" class="py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer ${
+                              state.musicMode === "host" ? "th-tab-active" : "th-text-muted"
+                            }">Host phone only</button>
+                            <button type="button" data-action="set-music-mode" data-mode="all" class="py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer ${
+                              state.musicMode === "all" ? "th-tab-gold" : "th-text-muted"
+                            }">Every phone</button>
+                          </div>
+                        </div>`
+                      : ""
+                  }
+
                   <label class="flex items-center gap-2 px-3 py-2 rounded-xl th-inset border th-border cursor-pointer select-none">
                     <input
                       id="soloPracticeCheckbox"
@@ -6291,7 +6437,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             <h2 class="text-base sm:text-lg font-black th-text-main leading-snug pt-1">
               ${escapeHtml(g.questionText || "")}
             </h2>
-            ${g.audio ? renderAudioPanel() : ""}
+            ${g.audio ? (g.audio.url ? renderAudioPanel() : renderHostSpeakerNote()) : ""}
           </div>
 
           <div class="rounded-3xl th-card-grad border p-4 sm:p-5 shadow-xl">
@@ -6671,6 +6817,17 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
           case "test-itunes":
             testItunesAndAudio();
             break;
+          case "set-music-mode": {
+            const mode = target.getAttribute("data-mode");
+            if (mode === "host" || mode === "all") {
+              state.musicMode = mode;
+              savePersistedData();
+              playTone(660, 0.05, "sine", 0.04);
+              if (state.mode === "host") broadcastSyncedGameState();
+              render();
+            }
+            break;
+          }
           case "set-ai-ask": {
             const ask = target.getAttribute("data-ask");
             if (ask) {
