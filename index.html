@@ -2041,6 +2041,7 @@
       aiDifficulty: "Medium",
       aiAskMode: "mixed",
       preparingMatch: false,
+      lastMatchDeckKey: "",
       musicMode: "host", // 'host' = only the host phone plays clips, 'all' = every phone
       isGeneratingAi: false,
       seriesTotals: {},
@@ -4812,6 +4813,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         p.answerTimeMs = null;
       });
 
+      state.lastMatchDeckKey = getActiveDeckKey();
       hostStartQuestion(0);
     }
 
@@ -5007,16 +5009,21 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         updateRevealCountdownDom(rem, revealSecs);
       }, 100);
 
-      state.hostEngine.revealTimeout = setTimeout(() => {
-        clearInterval(state.hostEngine.revealInterval);
-        if (state.game.phase !== "reveal") return;
-        const nextIdx = state.game.qIndex + 1;
-        if (nextIdx < state.activeDeck.questions.length) {
-          hostStartQuestion(nextIdx);
-        } else {
-          hostFinishPodium();
-        }
-      }, revealSecs * 1000);
+      state.hostEngine.revealTimeout = setTimeout(hostAdvanceFromReveal, revealSecs * 1000);
+    }
+
+    // Moves on from the answer reveal: used by the auto timer and by the host's "Next question" button.
+    // Safe to call twice (a double tap or a tap racing the timer): it only acts while the phase is "reveal".
+    function hostAdvanceFromReveal() {
+      if (state.mode !== "host" || state.game.phase !== "reveal") return;
+      clearInterval(state.hostEngine.revealInterval);
+      clearTimeout(state.hostEngine.revealTimeout);
+      const nextIdx = state.game.qIndex + 1;
+      if (nextIdx < state.activeDeck.questions.length) {
+        hostStartQuestion(nextIdx);
+      } else {
+        hostFinishPodium();
+      }
     }
 
     function hostFinishPodium() {
@@ -5282,6 +5289,13 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
           const rem = Math.max(0, totalRevealSecs - (Date.now() - startLocalReveal) / 1000);
           updateRevealCountdownDom(rem, totalRevealSecs);
         }, 100);
+      }
+
+      if (incoming.phase === "lobby" && prevPhase === "podium") {
+        clearInterval(state.guestClient.localTimerInterval);
+        clearInterval(state.guestClient.localRevealInterval);
+        stopQuestionAudio();
+        showToast("🏠 Back in the lobby — the host is picking the next questions.");
       }
 
       if (incoming.phase === "podium" && prevPhase !== "podium") {
@@ -6231,6 +6245,56 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       `;
     }
 
+    function getActiveDeckKey() {
+      const d = state.activeDeck;
+      return d ? `${d.id}:${(d.questions || []).length}` : "";
+    }
+
+    function getPodiumNextInfo() {
+      const d = state.activeDeck || { title: "—", questions: [] };
+      const count = (d.questions || []).length;
+      const same = !!state.lastMatchDeckKey && state.lastMatchDeckKey === getActiveDeckKey();
+      return {
+        title: String(d.title || "Untitled series"),
+        count,
+        startLabel: same ? "Play Rematch ↻" : "Play New Questions →"
+      };
+    }
+
+    // Host-only: return everyone to the lobby WITHOUT closing the room, so the host can generate/import
+    // questions (AI Studio) and then start the next match with the same connected players.
+    function hostBackToLobby() {
+      if (state.mode !== "host" || state.game.phase !== "podium") return;
+      clearInterval(state.hostEngine.qTimerInterval);
+      clearInterval(state.hostEngine.revealInterval);
+      clearTimeout(state.hostEngine.revealTimeout);
+      stopQuestionAudio();
+
+      Object.values(state.hostEngine.roster).forEach((p) => {
+        p.score = 0;
+        p.streak = 0;
+        p.correctCount = 0;
+        p.totalResponseMs = 0;
+        p.currentSubmission = null;
+        p.answerTimeMs = null;
+      });
+
+      state.game.phase = "lobby";
+      state.game.qIndex = 0;
+      state.game.revealInfo = null;
+      state.game.podiumLeaderboard = [];
+      state.game.options = [];
+      state.game.numberSpec = null;
+      state.game.orderingItems = [];
+      state.game.audio = null;
+      state.game.hasLockedAnswer = false;
+      state.game.myLockedSummary = "";
+
+      playTone(560, 0.08, "sine", 0.05);
+      broadcastSyncedGameState();
+      render();
+    }
+
     function renderFinalPodiumScreen() {
       const board = state.game.podiumLeaderboard || [];
       const isHost = state.mode === "host";
@@ -6334,21 +6398,44 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
 
           ${
             isHost
-              ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    data-action="open-importer"
-                    class="py-3.5 px-4 rounded-2xl th-inset hover:opacity-90 border th-text-main font-extrabold text-xs sm:text-sm cursor-pointer"
-                  >
-                    📥 Import New Quiz
-                  </button>
+              ? `<div class="space-y-2.5 pt-1">
+                  <div class="p-3 rounded-2xl th-inset border th-border text-center">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Up next</div>
+                    <div class="text-xs sm:text-sm font-black th-text-main truncate">${escapeHtml(getPodiumNextInfo().title)} · ${getPodiumNextInfo().count} Qs</div>
+                  </div>
                   <button
                     type="button"
                     data-action="start-match"
-                    class="py-3.5 px-4 rounded-2xl th-btn-primary font-black text-xs sm:text-sm shadow-lg cursor-pointer"
+                    class="w-full py-3.5 px-4 rounded-2xl th-btn-primary font-black text-sm shadow-lg cursor-pointer"
                   >
-                    Play Rematch ↻
+                    ${getPodiumNextInfo().startLabel}
                   </button>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      data-action="open-ai-studio"
+                      class="py-3 px-3 rounded-2xl th-inset hover:opacity-90 border th-text-main font-extrabold text-xs sm:text-sm cursor-pointer"
+                    >
+                      ✨ AI Studio
+                    </button>
+                    <button
+                      type="button"
+                      data-action="open-importer"
+                      class="py-3 px-3 rounded-2xl th-inset hover:opacity-90 border th-text-main font-extrabold text-xs sm:text-sm cursor-pointer"
+                    >
+                      📥 Import Quiz
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    data-action="back-to-lobby"
+                    class="w-full py-3 px-4 rounded-2xl th-card hover:opacity-90 border th-border th-text-main font-extrabold text-xs sm:text-sm cursor-pointer"
+                  >
+                    🏠 Back to Lobby
+                  </button>
+                  <p class="text-[10px] th-text-muted text-center leading-relaxed">
+                    Everyone stays connected. Generate or pick a series in the lobby, then tap Start.
+                  </p>
                 </div>`
               : `<div class="p-3 rounded-2xl th-inset border text-center text-xs th-text-muted">
                   Host can start a rematch or load a new Gemini quiz right from their phone!
@@ -6651,6 +6738,17 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             <div class="w-full h-2 rounded-full th-inset overflow-hidden border th-border">
               <div id="autoAdvanceBar" class="h-full bg-amber-400 transition-all duration-100" style="width:${pct}%;"></div>
             </div>
+            ${
+              state.mode === "host"
+                ? `<button
+                    type="button"
+                    data-action="next-from-reveal"
+                    class="w-full mt-2 py-3 px-4 rounded-2xl th-btn-primary font-black text-sm shadow-lg active:scale-[0.99] cursor-pointer"
+                  >
+                    ${isLast ? "Show Final Podium →" : "Next Question →"}
+                  </button>`
+                : ""
+            }
           </div>
         </div>
       `;
@@ -6779,6 +6877,12 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             break;
           case "open-ai-studio":
             openAiStudioModal();
+            break;
+          case "back-to-lobby":
+            hostBackToLobby();
+            break;
+          case "next-from-reveal":
+            hostAdvanceFromReveal();
             break;
           case "close-ai-studio":
             closeAiStudioModal();
