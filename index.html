@@ -1451,6 +1451,7 @@
           category: "Music · UK Indie Anthems",
           question: "In what year was The Killers' debut album 'Hot Fuss' (featuring 'Mr. Brightside') released?",
           target: 2004,
+          scale: "year",
           tolerance: 8,
           unit: "Year",
           time: 15,
@@ -1489,7 +1490,8 @@
           category: "Geography · Hungary",
           question: "What is the total length in kilometers of the River Danube section flowing through Hungary?",
           target: 417,
-          tolerance: 140,
+          scale: "quantity",
+          tolerance: 104,
           unit: "km",
           time: 15,
           note: "Out of its 2,850 km total journey, 417 km of the Danube flows through Hungary."
@@ -2210,6 +2212,103 @@
       };
     }
 
+    /*************************************************************************
+     * NUMBER-GUESS FAIRNESS: scale-aware tolerance, % error scoring, closest bonus
+     *************************************************************************/
+    const NUM_PLATEAU_PCT = 0.01;      // quantities: within 1% of the target = full base points
+    const NUM_MIN_RATIO = 0.15;        // accuracy ratio right at the tolerance edge
+    const QTY_TOL_MIN_PCT = 0.10;      // quantities: tolerance is clamped to 10%..40% of the target
+    const QTY_TOL_MAX_PCT = 0.40;
+    const QTY_TOL_DEFAULT_PCT = 0.25;
+    const CLOSEST_BONUS = 200;         // bonus for the closest guess when 2+ players guessed
+    const CLOSEST_MAX_TOL_MULT = 2;    // ...but only if that guess is within 2x the tolerance
+
+    // Year questions: narrow tolerance for modern dates, widening only for older/ancient ones.
+    function yearToleranceBand(target) {
+      if (target >= 1800) return { min: 3, max: 15 };
+      if (target >= 1500) return { min: 5, max: 30 };
+      if (target >= 1000) return { min: 10, max: 50 };
+      if (target >= 0) return { min: 15, max: 100 };
+      return { min: 25, max: 250 };
+    }
+
+    function inferNumberScale(item, target) {
+      const explicit = String(item.scale || "").trim().toLowerCase();
+      if (["year", "years", "date", "calendar"].includes(explicit)) return "year";
+      if (["quantity", "amount", "count", "number", "measure"].includes(explicit)) return "quantity";
+
+      // No (valid) hint from the author/Gemini: infer it. Only plausible calendar years qualify.
+      if (!Number.isInteger(target) || target < -3000 || target > 2100) return "quantity";
+      const unit = String(item.unit || "").trim().toLowerCase();
+      if (unit === "year" || unit === "év" || unit === "ad" || unit === "ce" || unit === "bc" || unit === "bce") return "year";
+      const text = String(item.question || "");
+      if (/\b(?:in\s+)?(?:what|which)\s+year\b/i.test(text) || /\bmelyik\s+évben\b/i.test(text) || /\bhányban\b/i.test(text)) {
+        return "year";
+      }
+      return "quantity";
+    }
+
+    // Returns the scale plus a tolerance that has been checked against the target (never trust the raw value).
+    function resolveNumberTolerance(item, target) {
+      const scale = inferNumberScale(item, target);
+      const rawTol = Number(item.tolerance);
+      const hasTol = Number.isFinite(rawTol) && rawTol > 0;
+
+      if (scale === "year") {
+        const band = yearToleranceBand(target);
+        const fallback = Math.round(band.min + (band.max - band.min) * 0.35);
+        const tol = Math.round(hasTol ? rawTol : fallback);
+        return { scale, tolerance: Math.min(band.max, Math.max(band.min, tol)) };
+      }
+
+      const mag = Math.abs(target);
+      if (mag === 0) return { scale, tolerance: hasTol ? rawTol : 1 };
+      const lo = mag * QTY_TOL_MIN_PCT;
+      const hi = mag * QTY_TOL_MAX_PCT;
+      const tol = hasTol ? rawTol : mag * QTY_TOL_DEFAULT_PCT;
+      return { scale, tolerance: Math.min(hi, Math.max(lo, tol)) };
+    }
+
+    // 1.0 up to the plateau, then a straight line down to NUM_MIN_RATIO at the tolerance edge, 0 beyond it.
+    function numberAccuracyRatio(q, distance) {
+      const tol = Number(q.tolerance) > 0 ? Number(q.tolerance) : 1;
+      if (distance > tol) return 0;
+      const plateau = q.scale === "year" ? 0 : Math.abs(q.target) * NUM_PLATEAU_PCT;
+      if (distance <= plateau) return 1;
+      const span = Math.max(1e-9, tol - plateau);
+      const t = Math.min(1, (distance - plateau) / span);
+      return 1 - (1 - NUM_MIN_RATIO) * t;
+    }
+
+    function formatNumberTrim(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return String(n);
+      return String(Number(v.toFixed(2)));
+    }
+
+    function formatNumberTolerance(q) {
+      const u = q.unit ? ` ${q.unit}` : "";
+      if (q.scale === "year" || !Number(q.target)) return `±${formatNumberTrim(q.tolerance)}${u}`;
+      const pct = (Number(q.tolerance) / Math.abs(q.target)) * 100;
+      return `±${pct >= 10 ? Math.round(pct) : formatNumberTrim(pct.toFixed(1))}%`;
+    }
+
+    // Gives the closest guess a flat bonus so near-misses are still rewarded, even when nobody is inside the tolerance.
+    // `entries` = [{ q, submission, graded }]; mutates graded (earned, accuracyBadge, closestBonus).
+    function applyClosestGuessBonus(q, entries) {
+      if (!q || q.type !== "number_guess") return;
+      const guessers = entries.filter((e) => e.graded && Number.isFinite(e.graded.numDistance));
+      if (guessers.length < 2) return;
+      const best = Math.min(...guessers.map((e) => e.graded.numDistance));
+      if (best > q.tolerance * CLOSEST_MAX_TOL_MULT) return;
+      guessers.forEach((e) => {
+        if (e.graded.numDistance - best > 1e-9) return;
+        e.graded.earned += CLOSEST_BONUS;
+        e.graded.closestBonus = CLOSEST_BONUS;
+        e.graded.accuracyBadge += ` · 🎯 Closest +${CLOSEST_BONUS}`;
+      });
+    }
+
     function normalizeQuestionItem(item, idx = 0) {
       if (!item || typeof item !== "object") return null;
       if (!item.question && !SONG_TYPES.includes(String(item.type || "").trim().toLowerCase())) return null;
@@ -2231,18 +2330,15 @@
       if (rawType === "number_guess" || rawType === "number" || rawType === "estimate") {
         const target = Number(item.target);
         if (!Number.isFinite(target)) return null;
-        const rawTol = Number(item.tolerance);
-        const tolerance =
-          Number.isFinite(rawTol) && rawTol > 0
-            ? rawTol
-            : Math.max(1, Math.round(Math.abs(target) * 0.25) || 10);
+        const resolved = resolveNumberTolerance({ ...item, question }, target);
 
         return {
           type: "number_guess",
           category,
           question,
           target,
-          tolerance,
+          scale: resolved.scale,
+          tolerance: resolved.tolerance,
           unit: String(item.unit || "").trim(),
           time: Number.isFinite(customTime) && customTime >= 5 ? Math.min(60, customTime) : 15,
           note
@@ -2353,38 +2449,36 @@
           return { earned: 0, isPositive: false, isExact: false, pickedSummary: "No guess", accuracyBadge: "Invalid" };
         }
         const unitSuffix = q.unit ? ` ${q.unit}` : "";
-        const distance = Number(Math.abs(guess - q.target).toFixed(4));
+        const distance = Number(Math.abs(guess - q.target).toFixed(6));
+        const pctOff = q.target !== 0 ? (distance / Math.abs(q.target)) * 100 : null;
+        const offLabel =
+          q.scale !== "year" && pctOff !== null
+            ? `Off by ${formatNumberTrim(distance)}${unitSuffix} (${formatNumberTrim(pctOff)}%)`
+            : `Off by ${formatNumberTrim(distance)}${unitSuffix}`;
+        const base = {
+          pickedSummary: `${guess}${unitSuffix}`,
+          numDistance: distance
+        };
+
         if (distance === 0) {
           const speedBonus = Math.round(speedRatio * 500);
-          return {
-            earned: 1000 + speedBonus,
-            isPositive: true,
-            isExact: true,
-            pickedSummary: `${guess}${unitSuffix}`,
-            accuracyBadge: "Exact Target!"
-          };
+          return { ...base, earned: 1000 + speedBonus, isPositive: true, isExact: true, accuracyBadge: "Exact Target!" };
         }
-        if (distance <= q.tolerance) {
-          const rawRatio = Math.max(0, 1 - distance / q.tolerance);
-          // Ensure answers right on the ±tolerance edge still receive partial points (minimum 15% accuracy).
-          const accuracyRatio = Math.max(0.15, rawRatio);
+
+        const accuracyRatio = numberAccuracyRatio(q, distance);
+        if (accuracyRatio > 0) {
           const basePts = Math.round(1000 * accuracyRatio);
           const speedBonus = Math.round(speedRatio * 500 * accuracyRatio);
+          const inPlateau = accuracyRatio >= 1;
           return {
+            ...base,
             earned: basePts + speedBonus,
             isPositive: basePts + speedBonus > 0,
-            isExact: false,
-            pickedSummary: `${guess}${unitSuffix}`,
-            accuracyBadge: `Off by ${distance}${unitSuffix}`
+            isExact: inPlateau,
+            accuracyBadge: inPlateau ? `Within 1% · ${offLabel.toLowerCase()}` : offLabel
           };
         }
-        return {
-          earned: 0,
-          isPositive: false,
-          isExact: false,
-          pickedSummary: `${guess}${unitSuffix}`,
-          accuracyBadge: `Off by ${distance}${unitSuffix}`
-        };
+        return { ...base, earned: 0, isPositive: false, isExact: false, accuracyBadge: offLabel };
       }
 
       if (q.type === "ordering") {
@@ -2418,7 +2512,7 @@
       }
       if (q.type === "number_guess") {
         const u = q.unit ? ` ${q.unit}` : "";
-        return { headline: `${q.target}${u} (±${q.tolerance}${u} tolerance)`, sequenceList: null };
+        return { headline: `${q.target}${u} (${formatNumberTolerance(q)} tolerance)`, sequenceList: null };
       }
       if (q.type === "ordering") {
         return { headline: "Correct Sequence:", sequenceList: q.correctOrder };
@@ -3052,8 +3146,9 @@
 
       const prompt = `Create ${count} diverse, engaging ${difficulty}-difficulty trivia questions tailored for players who love: ${topics}.
 ${langInstruction}
-Mix ONLY these question types: ${typesStr}. Do NOT include "scale" or slider/range questions.
+Mix ONLY these question types: ${typesStr}. Do NOT include slider or range question types.
 Do NOT include hintMin or hintMax fields on "number_guess" questions.
+For every "number_guess": set "scale" to "year" when the answer is a calendar year (unit "Year"), otherwise "quantity" (distances, counts, sizes, durations, money...). For "year" use a small "tolerance" in years (about 3-10 for modern years, up to 25-50 only for dates before 1800). For "quantity" give "tolerance" as an absolute number equal to about 15-30% of the target. The game re-checks and clamps these values.
 ${exclusionBlock}${immediateAvoidBlock}
 
 Output ONLY a valid JSON array with no extra text using these exact schemas:
@@ -3072,6 +3167,7 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
     "category": "Category · Number",
     "question": "In what year / how many...?",
     "target": 2004,
+    "scale": "year",
     "tolerance": 5,
     "unit": "Year",
     "time": 15,
@@ -3360,7 +3456,7 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
 
     function copyGeminiPrompt() {
       const prompt = `Create 8 diverse, engaging trivia questions for a live multiplayer Trivia Arena game (general knowledge, pop culture, TV shows, movies, music, books, travel, science & fun facts).
-Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question types ("multiple_choice", "number_guess", and "ordering")—do NOT include "scale" or range questions—using these exact schemas:
+Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question types ("multiple_choice", "number_guess", and "ordering")—do NOT include slider or range question types—using these exact schemas. For every "number_guess" set "scale" to "year" (calendar-year answers, unit "Year", small tolerance of about 3-10 years for modern dates) or "quantity" (anything else, tolerance about 15-30% of the target):
 
 [
   {
@@ -3377,7 +3473,8 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     "category": "Music · Release Year",
     "question": "In what year / how many...?",
     "target": 2004,
-    "tolerance": 10,
+    "scale": "year",
+    "tolerance": 5,
     "unit": "Year",
     "time": 15,
     "note": "Short explanation."
@@ -4836,8 +4933,13 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       const q = normalizeQuestionItem(rawQ, state.game.qIndex) || rawQ;
       const connectedPlayers = Object.values(state.hostEngine.roster).filter((p) => p.connected);
 
-      const results = connectedPlayers.map((p) => {
-        const graded = gradePlayerSubmission(q, p.currentSubmission, p.answerTimeMs, state.game.duration);
+      const gradedEntries = connectedPlayers.map((p) => ({
+        p,
+        graded: gradePlayerSubmission(q, p.currentSubmission, p.answerTimeMs, state.game.duration)
+      }));
+      applyClosestGuessBonus(q, gradedEntries);
+
+      const results = gradedEntries.map(({ p, graded }) => {
         p.score += graded.earned;
         if (graded.isPositive) {
           p.streak += 1;
@@ -6521,7 +6623,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
               .map(
                 (r) => `
               <div class="p-3 rounded-2xl th-inset border ${
-                r.isPositive ? "border-emerald-400/50" : "th-border"
+                r.isPositive || r.earned > 0 ? "border-emerald-400/50" : "th-border"
               } flex items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   ${renderAvatarSvg(r.avatar, "w-10 h-10")}
@@ -6531,7 +6633,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
                   </div>
                 </div>
                 <div class="text-right shrink-0">
-                  <div class="text-xs font-black ${r.isPositive ? "th-text-accent" : "text-rose-300"} tabular-nums">
+                  <div class="text-xs font-black ${r.earned > 0 ? "th-text-accent" : "text-rose-300"} tabular-nums">
                     ${r.earned > 0 ? `+${r.earned.toLocaleString()}` : "0"} pts
                   </div>
                   <div class="text-[11px] font-bold th-text-gold tabular-nums">${Number(r.totalScore || 0).toLocaleString()}</div>
