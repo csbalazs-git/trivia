@@ -733,24 +733,27 @@
             <button type="button" data-action="apply-music-topic" data-topic="Mixed decades, all genres, crowd-pleasing hits" class="px-2.5 py-1 rounded-full th-pill-gold border text-[10px] font-extrabold cursor-pointer">🎲 Anything</button>
           </div>
 
-          <div class="flex items-stretch gap-2">
-            <input
-              id="geminiMusicVibeInput"
-              type="text"
-              value="Mixed decades, all genres, crowd-pleasing hits"
-              placeholder="Genre / era / vibe..."
-              class="flex-1 min-w-0 px-3 py-2 rounded-xl th-card border th-border focus:outline-none text-xs font-bold th-text-main"
-            />
-            <input
-              id="geminiMusicCountInput"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              max="20"
-              value="6"
-              class="w-16 px-2 py-2 rounded-xl th-card border border-emerald-400/40 focus:border-amber-400 focus:outline-none text-center text-sm font-black th-text-gold tabular-nums"
-            />
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Genre / era / vibe</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Songs</span>
+              <input
+                id="geminiMusicCountInput"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="20"
+                value="6"
+                class="w-20 px-2.5 py-1.5 rounded-xl th-inset border border-emerald-400/40 focus:border-amber-400 focus:outline-none text-center text-sm font-black th-text-gold tabular-nums"
+              />
+            </div>
           </div>
+          <textarea
+            id="geminiMusicVibeInput"
+            rows="3"
+            placeholder="Describe the genre, era or vibe, e.g. 90s Hungarian rock and 2000s pop..."
+            class="w-full px-3.5 py-3 rounded-2xl th-inset border-2 border-emerald-400/40 focus:border-amber-400 focus:outline-none text-sm font-semibold th-text-main leading-relaxed"
+          >Mixed decades, all genres, crowd-pleasing hits</textarea>
 
           <button
             type="button"
@@ -3966,13 +3969,27 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     /* ---------- iTunes Search API (fetch first, JSONP fallback; both work from any web page) ---------- */
+    function jsonpHost(url) {
+      try { return new URL(url).host; } catch (e) { return "unknown host"; }
+    }
+
+    function describePageContext() {
+      let where = "unknown";
+      try {
+        where = location.protocol === "file:" ? "local file" : location.host || location.protocol;
+      } catch (e) {}
+      let online = "?";
+      try { online = navigator.onLine ? "yes" : "NO"; } catch (e) {}
+      return `Page: ${where} · browser online: ${online}`;
+    }
+
     function jsonpFetch(url, timeoutMs = 9000) {
       return new Promise((resolve, reject) => {
         const cb = "itcb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
         const script = document.createElement("script");
         const timer = setTimeout(() => {
           cleanup();
-          reject(new Error("iTunes JSONP timeout"));
+          reject(new Error("script timeout from " + jsonpHost(url)));
         }, timeoutMs);
         function cleanup() {
           clearTimeout(timer);
@@ -3985,7 +4002,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         };
         script.onerror = () => {
           cleanup();
-          reject(new Error("iTunes JSONP failed"));
+          reject(new Error("script blocked or failed to load from " + jsonpHost(url)));
         };
         script.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb;
         document.head.appendChild(script);
@@ -4087,7 +4104,8 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         url: String(r.previewUrl).replace(/^http:/, "https:"),
         trackId: r.trackId || null,
         artwork: String(r.artworkUrl100 || "").replace("100x100bb", "300x300bb"),
-        year: String(r.releaseDate || "").slice(0, 4)
+        year: String(r.releaseDate || "").slice(0, 4),
+        source: "itunes"
       };
     }
 
@@ -4095,6 +4113,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
 
     function resetProviderState() {
       providerState.itunesFails = 0;
+      providerState.deezerError = "";
     }
 
     function pickBestResult(results, title, artist) {
@@ -4122,10 +4141,23 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
       };
     }
 
-    async function deezerQuery(q) {
+    // Deezer answers HTTP 200 even for errors, so JSONP sees {error:{code,message}}. Code 4 = quota exceeded.
+    async function deezerCall(url, retried = false) {
       await itunesThrottle();
-      const url = "https://api.deezer.com/search?limit=15&output=jsonp&q=" + encodeURIComponent(q);
       const data = await jsonpFetch(url);
+      const err = data && data.error;
+      if (err) {
+        if (!retried && Number(err.code) === 4) {
+          await sleep(5500);
+          return deezerCall(url, true);
+        }
+        throw new Error("Deezer: " + (err.message || err.type || "error " + err.code));
+      }
+      return data;
+    }
+
+    async function deezerQuery(q) {
+      const data = await deezerCall("https://api.deezer.com/search?limit=15&output=jsonp&q=" + encodeURIComponent(q));
       return data && Array.isArray(data.data) ? data.data.map(deezerToResult) : [];
     }
 
@@ -4138,8 +4170,7 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
     }
 
     async function deezerFreshPreview(trackId) {
-      await itunesThrottle();
-      const data = await jsonpFetch("https://api.deezer.com/track/" + encodeURIComponent(trackId) + "?output=jsonp");
+      const data = await deezerCall("https://api.deezer.com/track/" + encodeURIComponent(trackId) + "?output=jsonp");
       return data && data.preview && isSafeMediaUrl(data.preview) ? data.preview : null;
     }
 
@@ -4186,7 +4217,9 @@ Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question 
         anyReachable = true;
         const best = pickBestResult(results, title, artist);
         if (best) return buildAudioFromDeezer(best);
-      } catch (e) {}
+      } catch (e) {
+        providerState.deezerError = e && e.message ? e.message : "Deezer lookup failed";
+      }
 
       if (!anyReachable) throw new Error("ITUNES_NETWORK");
       return null;
@@ -4388,6 +4421,9 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         let notFound = 0;
         let netFails = 0;
         let attempts = 0;
+        let checked = 0;
+        let lastStatus = "";
+        const sourceCounts = { itunes: 0, deezer: 0 };
 
         while (accepted.length < desired && attempts < 3) {
           attempts++;
@@ -4413,13 +4449,15 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             if (!title || !artist) continue;
             if (isDuplicateQuestion({ type: "song_guess", title, artist }, accepted)) continue;
 
-            feedback("loading", `🔎 Checking iTunes: ${title} — ${artist}  (${accepted.length}/${desired} ready)`);
+            checked++;
+            feedback("loading", `🔎 Verifying song ${checked}… (${accepted.length}/${desired} ready)${lastStatus ? " · last: " + lastStatus : ""}`);
             let audio = null;
             try {
               audio = await findItunesPreview(title, artist);
               netFails = 0;
             } catch (e) {
               netFails++;
+              lastStatus = "❌ iTunes & Deezer unreachable";
               if (netFails >= 3) {
                 throw new Error("Could not reach iTunes or Deezer 3 times in a row. Check your connection, Private Relay / VPN or content blockers, then try 'Test iTunes + Audio'.");
               }
@@ -4428,8 +4466,12 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             if (!audio) {
               notFound++;
               rejected.push(`🎵 ${title} — ${artist}`);
+              lastStatus = providerState.deezerError ? `⚠️ no clip (${providerState.deezerError})` : "⚠️ no clip found";
               continue;
             }
+            const src = audio.source === "deezer" ? "deezer" : "itunes";
+            sourceCounts[src]++;
+            lastStatus = src === "deezer" ? "✅ Deezer" : "✅ iTunes";
             const q = normalizeQuestionItem({ ...raw, type: "song_guess", audio }, accepted.length);
             if (q) accepted.push(q);
           }
@@ -4448,8 +4490,12 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         savePersistedData();
         if (state.mode === "host") broadcastSyncedGameState();
 
-        const short = accepted.length < desired ? ` (wanted ${desired}; ${notFound} suggestion(s) had no iTunes clip)` : "";
-        feedback("success", `✅ Added ${accepted.length} verified song question(s) to "${targetTitle}"${short}.`);
+        const via = [sourceCounts.itunes ? `${sourceCounts.itunes} via iTunes` : "", sourceCounts.deezer ? `${sourceCounts.deezer} via Deezer` : ""]
+          .filter(Boolean)
+          .join(", ");
+        const short = accepted.length < desired ? ` Wanted ${desired}; ${notFound} suggestion(s) had no playable clip.` : "";
+        const dzNote = providerState.deezerError ? ` (${providerState.deezerError})` : "";
+        feedback("success", `✅ Added ${accepted.length} verified song question(s) to "${targetTitle}" — ${via}.${short}${dzNote}`);
         showToast(`🎵 Music round ready: ${accepted.length} songs!`);
         render();
       } catch (err) {
@@ -4504,7 +4550,11 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       }
 
       if (!url) {
-        feedback("error", "❌ Neither iTunes nor Deezer could be reached. " + report.join(" | "));
+        feedback(
+          "error",
+          "❌ Neither iTunes nor Deezer could be reached. " + report.join(" | ") + " — " + describePageContext() +
+            ". If this page is open inside an app preview, open it in a normal browser tab (Safari/Chrome) instead."
+        );
         return;
       }
 
