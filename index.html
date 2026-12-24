@@ -5058,10 +5058,40 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         });
         const p = d && d.query && d.query.pages && d.query.pages[0];
         if (!p || p.missing || (p.pageprops && "disambiguation" in p.pageprops)) continue;
-        const file = p.pageimage;
-        const thumb = p.thumbnail && p.thumbnail.source;
-        if (!file || !thumb || !/\.(jpe?g|webp)$/i.test(file) || !isSafeImageUrl(thumb)) continue;
-        if (!thumb.includes("/wikipedia/commons/")) continue; // only freely licensed Commons files
+        let file = p.pageimage;
+        let thumb = p.thumbnail && p.thumbnail.source;
+        const okThumb = (f, u) =>
+          f && u && /\.(jpe?g|png|webp)$/i.test(f) && isSafeImageUrl(u) && u.includes("/wikipedia/commons/");
+        if (!okThumb(file, thumb)) {
+          // Lead image unusable (e.g. non-free, SVG map): look through the other images of the article.
+          file = "";
+          thumb = "";
+          const li = await wikiApi({ action: "query", redirects: "1", titles: t, prop: "images", imlimit: "30" });
+          const lp = li && li.query && li.query.pages && li.query.pages[0];
+          const cands = ((lp && lp.images) || [])
+            .map((x) => String(x.title || ""))
+            .filter((n) => /\.(jpe?g|png)$/i.test(n) && !/(icon|logo|map|range|distribution|symbol|flag|commons-logo|question|status|wikispecies|edit-clear|ambox)/i.test(n))
+            .slice(0, 8);
+          if (cands.length) {
+            const ii = await wikiApi({
+              action: "query",
+              titles: cands.join("|"),
+              prop: "imageinfo",
+              iiprop: "url|size",
+              iiurlwidth: "960"
+            });
+            const pgs = (ii && ii.query && ii.query.pages) || [];
+            for (const pg of pgs) {
+              const inf = pg.imageinfo && pg.imageinfo[0];
+              if (inf && inf.thumburl && inf.width >= 500 && okThumb(pg.title, inf.thumburl)) {
+                file = String(pg.title).replace(/^File:/i, "");
+                thumb = inf.thumburl;
+                break;
+              }
+            }
+          }
+          if (!file) continue;
+        }
 
         let credit = "Photo: Wikimedia Commons";
         try {
@@ -5385,8 +5415,12 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
 
       feedback("loading", "⏳ Checking Wikipedia pictures...");
       try {
-        const m = await findNaturePhoto("Monstera deliciosa", "Swiss cheese plant");
-        if (!m) throw new Error("no photo returned");
+        let m = null;
+        for (const [sci, eng] of [["Monstera deliciosa", "Swiss cheese plant"], ["Vulpes vulpes", "Red fox"], ["Bellis perennis", "Common daisy"]]) {
+          m = await findNaturePhoto(sci, eng);
+          if (m) break;
+        }
+        if (!m) throw new Error("Wikipedia answered, but no usable free photo was found for 3 test species");
         await preloadImage(m.image.url);
         lines.push("✅ Wikipedia: lookup and picture OK");
       } catch (e) {
