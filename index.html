@@ -56,6 +56,53 @@
       transition: background-color 0.35s ease, color 0.35s ease;
     }
 
+    /* ---- Clean Light: remap pastel-on-dark utility colours so everything stays readable on white ---- */
+    html[data-theme="clean"] { color-scheme: light; }
+    html[data-theme="clean"] .th-btn-primary { background: var(--accent-primary); color: #ffffff; }
+    html[data-theme="clean"] .th-btn-gold { background: var(--accent-gold); color: #ffffff; }
+    html[data-theme="clean"] .hover\:text-white:hover { color: var(--text-main) !important; }
+    html[data-theme="clean"] .text-rose-200,
+    html[data-theme="clean"] .text-rose-300 { color: #9f1239 !important; }
+    html[data-theme="clean"] .text-emerald-200 { color: #065f46 !important; }
+    html[data-theme="clean"] .text-amber-200 { color: #92400e !important; }
+    html[data-theme="clean"] .text-sky-200 { color: #075985 !important; }
+    html[data-theme="clean"] .text-purple-200 { color: #5b21b6 !important; }
+    html[data-theme="clean"] .text-pink-200 { color: #9d174d !important; }
+    html[data-theme="clean"] .bg-emerald-950\/80 { background-color: #ecfdf5 !important; }
+    html[data-theme="clean"] .bg-emerald-950\/20 { background-color: #ecfdf5 !important; }
+    html[data-theme="clean"] .bg-rose-950\/80 { background-color: #fff1f2 !important; }
+    html[data-theme="clean"] .bg-amber-950\/70 { background-color: #fffbeb !important; }
+    html[data-theme="clean"] .bg-amber-900\/20 { background-color: rgba(180, 83, 9, 0.12) !important; }
+    html[data-theme="clean"] .border-white\/25 { border-color: rgba(15, 23, 42, 0.35) !important; }
+    html[data-theme="clean"] .timer-urgent { color: #9f1239 !important; }
+    html[data-theme="clean"] ::placeholder { color: #5b6a80; opacity: 1; }
+    html[data-theme="clean"] .border-emerald-400\/50,
+    html[data-theme="clean"] .border-emerald-400\/40 { border-color: #059669 !important; }
+
+    /* ---- High Contrast: pure black / white / yellow, every line clearly visible ---- */
+    html[data-theme="contrast"] .th-card,
+    html[data-theme="contrast"] .th-card-grad,
+    html[data-theme="contrast"] .th-inset { border-color: rgba(255, 255, 255, 0.6); }
+    html[data-theme="contrast"] .text-rose-300 { color: #ff8fa3 !important; }
+    html[data-theme="contrast"] .text-emerald-200 { color: #8dffc8 !important; }
+    html[data-theme="contrast"] .text-amber-200 { color: #ffe680 !important; }
+
+    /* Per-device text size: html font-size scales every rem-based size, --ts scales the few fixed px sizes */
+    :root { --ts: 1; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .text-\[9px\]  { font-size: calc(9px  * var(--ts)) !important; }
+    .text-\[10px\] { font-size: calc(10px * var(--ts)) !important; }
+    .text-\[11px\] { font-size: calc(11px * var(--ts)) !important; }
+
+    /* iOS Safari zooms the whole page when a field under 16px gets focus (and does not zoom back out) */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])[class*="text-xs"],
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])[class*="text-sm"],
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])[class*="text-[1"],
+    textarea[class*="text-xs"], textarea[class*="text-sm"], textarea[class*="text-[1"],
+    select[class*="text-xs"], select[class*="text-sm"], select[class*="text-[1"] {
+      font-size: max(16px, 1rem) !important;
+    }
+
     /* Fallback layout utilities in case Tailwind CDN is slow or offline */
     .hidden { display: none !important; }
     .flex { display: flex; }
@@ -275,11 +322,11 @@
   <!-- App Container -->
   <div class="relative z-10 min-h-screen flex flex-col justify-between max-w-xl mx-auto px-3.5 py-3 sm:py-5">
     <!-- Top Compact Header -->
-    <header class="flex items-center justify-between gap-2 pb-3 border-b th-border">
+    <header class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 pb-3 border-b th-border">
       <button
         type="button"
         data-action="confirm-home"
-        class="flex items-center gap-2.5 text-left group cursor-pointer"
+        class="flex items-center gap-2.5 text-left group cursor-pointer min-w-0"
         title="Back to Home"
       >
         <div class="w-10 h-10 rounded-2xl th-btn-primary flex items-center justify-center font-black text-base shadow-md group-active:scale-95 transition">
@@ -296,7 +343,7 @@
         </div>
       </button>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
         <div class="px-2.5 py-1.5 rounded-xl th-card border text-[11px] font-bold th-text-main flex items-center gap-1.5">
           <span id="connDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span id="connLabel">Ready</span>
@@ -306,10 +353,10 @@
           type="button"
           data-action="toggle-theme-popover"
           class="p-2 rounded-xl th-card hover:opacity-90 border text-xs font-bold th-text-main cursor-pointer"
-          title="Switch Arena Theme"
-          aria-label="Switch Theme"
+          title="Theme &amp; text size"
+          aria-label="Theme and text size"
         >
-          <span id="headerThemeBtnIcon">🎨</span>
+          <span id="headerThemeBtnIcon">🎨</span><span class="ml-1 text-[11px] font-black th-text-muted">Aa</span>
         </button>
 
         <button
@@ -347,10 +394,14 @@
     <div class="th-card border rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-pop">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-black th-text-main">🎨 Arena Atmosphere</h3>
-          <p class="text-[11px] th-text-muted">Syncs live across connected phones</p>
+          <h3 class="text-base font-black th-text-main">🎨 Look &amp; Feel</h3>
+          <p class="text-[11px] th-text-muted">Theme and text size only change this phone</p>
         </div>
         <button type="button" data-action="close-theme-popover" class="w-9 h-9 rounded-xl th-inset border th-text-muted font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Text size (this phone only)</div>
+        <div id="textSizeRow" class="grid grid-cols-3 gap-1.5"></div>
       </div>
       <div id="themePopoverGrid" class="grid grid-cols-2 gap-2.5"></div>
     </div>
@@ -774,6 +825,104 @@
           </div>
         </div>
 
+        <!-- 🖼️ Picture Round: movie scenes (TMDB) and plants & animals (Wikipedia) -->
+        <div class="p-3 rounded-2xl th-inset border space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-gold">
+              🖼️ Picture Round · Movies &amp; Nature
+            </span>
+            <button
+              type="button"
+              data-action="test-picture-sources"
+              class="px-2.5 py-1 rounded-lg th-card border text-[10px] font-extrabold th-text-muted hover:text-white cursor-pointer"
+            >
+              🔌 Test pictures
+            </button>
+          </div>
+          <p class="text-[10px] th-text-muted leading-relaxed">
+            Gemini suggests real films or species, your browser finds a matching picture (TMDB scene images or Wikipedia photos) and players guess from the image. Uses the Gemini key, model, language, difficulty, series name &amp; append settings above.
+          </p>
+
+          <div class="space-y-1">
+            <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Picture type</span>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl th-card border th-border">
+              <button type="button" data-action="set-pic-kind" data-kind="movie" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-tab-active">🎬 Movie scenes</button>
+              <button type="button" data-action="set-pic-kind" data-kind="nature" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-text-muted">🌿 Plants &amp; animals</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Iconic 1990s blockbusters and crowd-pleasers" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎬 90s hits</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Sci-fi and fantasy films with a distinctive look" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🚀 Sci-fi &amp; fantasy</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Animated feature films loved by adults and kids" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧸 Animated</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Famous Hungarian films and international films set in Hungary" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungarian</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Popular houseplants" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🪴 Houseplants</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Garden and wild flowers of Europe" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌸 Flowers</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Wild animals of the world" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐾 Wild animals</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Birds of Europe" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐦 Birds</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Trees of Europe and well-known ornamental trees" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌳 Trees</button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Topic / vibe</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Pictures</span>
+              <input
+                id="picCountInput"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="20"
+                value="6"
+                class="w-20 px-2.5 py-1.5 rounded-xl th-card border border-emerald-400/40 focus:border-amber-400 focus:outline-none text-center text-sm font-black th-text-gold tabular-nums"
+              />
+            </div>
+          </div>
+          <textarea
+            id="picVibeInput"
+            rows="3"
+            placeholder="e.g. 90s action movies, or houseplants that are easy to mix up..."
+            class="w-full px-3.5 py-3 rounded-2xl th-card border-2 border-emerald-400/40 focus:border-amber-400 focus:outline-none text-sm font-semibold th-text-main leading-relaxed"
+          >Iconic 1990s blockbusters and crowd-pleasers</textarea>
+
+          <div id="tmdbKeyBlock" class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-muted">TMDB key (movie scenes only)</span>
+              <button type="button" data-action="forget-tmdb-key" class="px-2 py-0.5 rounded-lg th-card border th-border text-[10px] font-extrabold th-text-muted cursor-pointer">Forget</button>
+            </div>
+            <input
+              id="tmdbKeyInput"
+              type="password"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Paste your TMDB key"
+              class="w-full px-3 py-2 rounded-xl th-card border th-border focus:outline-none text-xs font-mono th-text-main"
+            />
+            <p class="text-[10px] th-text-muted leading-relaxed">
+              Free key: themoviedb.org → Settings → API. Saved like the Gemini key (see "Key storage mode" above). This product uses the TMDB API but is not endorsed or certified by TMDB.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            data-action="generate-picture-round"
+            id="generatePicBtn"
+            class="w-full py-3 px-4 rounded-2xl th-btn-gold active:scale-[0.99] font-black text-xs sm:text-sm shadow-lg cursor-pointer"
+          >
+            🖼️ Generate Picture Round
+          </button>
+
+          <div
+            id="picGenerationStatus"
+            role="status"
+            aria-live="polite"
+            class="p-3 rounded-2xl th-card border th-border text-xs font-bold th-text-muted leading-relaxed"
+          >
+            Tip: tap "Test pictures" first to check that your browser can reach Wikipedia (and TMDB, if you added a key).
+          </div>
+        </div>
+
         <!-- Persistent Seen History & Backup Controls -->
         <div class="p-3 rounded-2xl th-inset border space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -1101,97 +1250,64 @@
         `
       },
 
-      hogwarts: {
-        id: "hogwarts",
-        name: "Hogwarts Midnight",
-        shortName: "Hogwarts",
-        icon: "🕯️",
-        swatches: ["#090b1a", "#f59e0b", "#e11d48"],
+      clean: {
+        id: "clean",
+        name: "Clean Light",
+        shortName: "Clean",
+        icon: "☀️",
+        swatches: ["#ffffff", "#1d4ed8", "#b45309"],
         vars: {
-          "--bg-base": "#090b1a",
-          "--bg-mid": "#0e1229",
-          "--bg-end": "#060814",
-          "--card-bg": "#131733",
-          "--card-grad-top": "#1a2047",
-          "--card-grad-bot": "#10142c",
-          "--inset-bg": "#0a0d20",
-          "--border-main": "#4338ca",
-          "--border-soft": "rgba(99, 102, 241, 0.45)",
-          "--text-main": "#fefce8",
-          "--text-muted": "#fde68a",
-          "--text-subtle": "#c7d2fe",
-          "--accent-primary": "#f59e0b",
-          "--accent-secondary": "#fb7185",
-          "--accent-gold": "#fbbf24",
-          "--accent-gold-soft": "rgba(245, 158, 11, 0.18)",
-          "--accent-on-bright": "#1e1b4b",
-          "--ambient-primary": "#f59e0b",
-          "--ambient-secondary": "#e11d48"
+          "--bg-base": "#ffffff",
+          "--bg-mid": "#ffffff",
+          "--bg-end": "#f3f4f6",
+          "--card-bg": "#ffffff",
+          "--card-grad-top": "#ffffff",
+          "--card-grad-bot": "#f3f4f6",
+          "--inset-bg": "#f1f5f9",
+          "--border-main": "#475569",
+          "--border-soft": "#94a3b8",
+          "--text-main": "#0b0f14",
+          "--text-muted": "#334155",
+          "--text-subtle": "#475569",
+          "--accent-primary": "#1d4ed8",
+          "--accent-secondary": "#1d4ed8",
+          "--accent-gold": "#b45309",
+          "--accent-gold-soft": "rgba(180, 83, 9, 0.12)",
+          "--accent-on-bright": "#ffffff",
+          "--ambient-primary": "#ffffff",
+          "--ambient-secondary": "#ffffff"
         },
-        backdropSvg: `
-          <svg class="absolute top-6 left-4 w-64 h-64" style="color: var(--ambient-primary)" viewBox="0 0 200 200" fill="currentColor">
-            <polygon points="45,15 49,28 62,32 49,36 45,49 41,36 28,32 41,28"/>
-            <polygon points="145,25 148,34 157,37 148,40 145,49 142,40 133,37 142,34"/>
-            <rect x="38" y="88" width="14" height="54" rx="4"/>
-            <path d="M45 64 C40 73, 40 81, 45 84 C50 81, 50 73, 45 64 Z"/>
-            <rect x="96" y="64" width="12" height="46" rx="4"/>
-            <path d="M102 44 C98 51, 98 58, 102 61 C106 58, 106 51, 102 44 Z"/>
-            <circle cx="155" cy="95" r="4"/>
-            <circle cx="72" cy="145" r="3"/>
-          </svg>
-          <svg class="absolute bottom-6 right-4 w-72 h-72 leaf-sway" style="color: var(--ambient-secondary)" viewBox="0 0 200 200" fill="currentColor">
-            <path d="M100 28 L166 150 L34 150 Z" fill="none" stroke="currentColor" stroke-width="6"/>
-            <circle cx="100" cy="112" r="36" fill="none" stroke="currentColor" stroke-width="6"/>
-            <line x1="100" y1="28" x2="100" y2="150" stroke="currentColor" stroke-width="6"/>
-            <polygon points="158,38 161,47 170,50 161,53 158,62 155,53 146,50 155,47"/>
-          </svg>
-        `
+        backdropSvg: ""
       },
 
-      y2k: {
-        id: "y2k",
-        name: "2000s Y2K Neon Arcade",
-        shortName: "Y2K Neon",
-        icon: "👾",
-        swatches: ["#0d061a", "#ec4899", "#22d3ee"],
+      contrast: {
+        id: "contrast",
+        name: "High Contrast",
+        shortName: "Contrast",
+        icon: "🌓",
+        swatches: ["#000000", "#ffffff", "#ffd60a"],
         vars: {
-          "--bg-base": "#0d061a",
-          "--bg-mid": "#150929",
-          "--bg-end": "#090412",
-          "--card-bg": "#190d30",
-          "--card-grad-top": "#231242",
-          "--card-grad-bot": "#140926",
-          "--inset-bg": "#0e061c",
-          "--border-main": "#a21caf",
-          "--border-soft": "rgba(236, 72, 153, 0.5)",
-          "--text-main": "#fdf4ff",
-          "--text-muted": "#f5d0fe",
-          "--text-subtle": "#67e8f9",
-          "--accent-primary": "#ec4899",
-          "--accent-secondary": "#22d3ee",
-          "--accent-gold": "#fde047",
-          "--accent-gold-soft": "rgba(34, 211, 238, 0.16)",
-          "--accent-on-bright": "#140524",
-          "--ambient-primary": "#ec4899",
-          "--ambient-secondary": "#22d3ee"
+          "--bg-base": "#000000",
+          "--bg-mid": "#000000",
+          "--bg-end": "#000000",
+          "--card-bg": "#0a0a0a",
+          "--card-grad-top": "#111111",
+          "--card-grad-bot": "#0a0a0a",
+          "--inset-bg": "#000000",
+          "--border-main": "#ffffff",
+          "--border-soft": "rgba(255, 255, 255, 0.6)",
+          "--text-main": "#ffffff",
+          "--text-muted": "#e5e7eb",
+          "--text-subtle": "#d1d5db",
+          "--accent-primary": "#ffd60a",
+          "--accent-secondary": "#ffd60a",
+          "--accent-gold": "#ffd60a",
+          "--accent-gold-soft": "rgba(255, 214, 10, 0.16)",
+          "--accent-on-bright": "#000000",
+          "--ambient-primary": "#000000",
+          "--ambient-secondary": "#000000"
         },
-        backdropSvg: `
-          <svg class="absolute -top-6 -left-6 w-64 h-64" style="color: var(--ambient-primary)" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="3">
-            <rect x="20" y="20" width="160" height="160" rx="20"/>
-            <line x1="20" y1="60" x2="180" y2="60"/>
-            <line x1="20" y1="100" x2="180" y2="100"/>
-            <line x1="20" y1="140" x2="180" y2="140"/>
-            <line x1="60" y1="20" x2="60" y2="180"/>
-            <line x1="100" y1="20" x2="100" y2="180"/>
-            <line x1="140" y1="20" x2="140" y2="180"/>
-          </svg>
-          <svg class="absolute -bottom-6 -right-6 w-72 h-72 leaf-sway" style="color: var(--ambient-secondary)" viewBox="0 0 200 200" fill="currentColor">
-            <polygon points="100,18 116,74 172,90 116,106 100,162 84,106 28,90 84,74"/>
-            <rect x="34" y="138" width="14" height="14"/>
-            <rect x="52" y="154" width="14" height="14"/>
-            <rect x="148" y="34" width="14" height="14"/>
-          </svg>
-        `
+        backdropSvg: ""
       },
 
       sakura: {
@@ -1343,14 +1459,21 @@
       }
     };
 
-    const THEME_ORDER = ["monstera", "hogwarts", "y2k", "sakura", "espresso", "danube"];
+    const THEME_ORDER = ["monstera", "clean", "contrast", "sakura", "espresso", "danube"];
     const STORAGE_THEME_KEY = "bfa_arena_theme_v1";
+    const STORAGE_TEXT_SIZE_KEY = "bfa_text_size_v1";
+    const TEXT_SIZE_LEVELS = [
+      { id: 0, label: "Normal", short: "A", scale: 1, previewPx: 15 },
+      { id: 1, label: "Large", short: "A+", scale: 1.15, previewPx: 19 },
+      { id: 2, label: "Extra large", short: "A++", scale: 1.3, previewPx: 23 }
+    ];
 
     function applyTheme(themeId, persist = true) {
       const theme = ARENA_THEMES[themeId] || ARENA_THEMES.monstera;
       state.themeId = theme.id;
 
       const root = document.documentElement;
+      root.setAttribute("data-theme", theme.id);
       Object.entries(theme.vars).forEach(([cssVar, val]) => {
         root.style.setProperty(cssVar, val);
       });
@@ -1377,18 +1500,59 @@
       }
     }
 
-    function selectTheme(themeId, broadcastIfHost = true) {
-      applyTheme(themeId, true);
-      playTone(720, 0.06, "triangle", 0.04);
-      if (broadcastIfHost && state.mode === "host") {
-        broadcastSyncedGameState();
+    function applyTextSize(level, persist = true) {
+      const lv = TEXT_SIZE_LEVELS.find((l) => l.id === Number(level)) || TEXT_SIZE_LEVELS[0];
+      state.textSize = lv.id;
+      const root = document.documentElement;
+      root.style.fontSize = `${Math.round(lv.scale * 100)}%`;
+      root.style.setProperty("--ts", String(lv.scale));
+      if (persist) {
+        try {
+          localStorage.setItem(STORAGE_TEXT_SIZE_KEY, String(lv.id));
+        } catch (e) {}
       }
+      renderTextSizeRow();
+    }
+
+    function loadSavedTextSize() {
+      try {
+        const raw = localStorage.getItem(STORAGE_TEXT_SIZE_KEY);
+        if (raw !== null && TEXT_SIZE_LEVELS.some((l) => l.id === Number(raw))) state.textSize = Number(raw);
+      } catch (e) {}
+    }
+
+    function renderTextSizeRow() {
+      const row = document.getElementById("textSizeRow");
+      if (!row) return;
+      row.innerHTML = TEXT_SIZE_LEVELS.map((lv) => {
+        const active = state.textSize === lv.id;
+        return `
+          <button
+            type="button"
+            data-action="set-text-size"
+            data-size="${lv.id}"
+            aria-pressed="${active ? "true" : "false"}"
+            class="py-2 rounded-xl border text-center transition active:scale-95 cursor-pointer ${
+              active ? "th-tab-active" : "th-inset th-border th-text-main"
+            }"
+          >
+            <div class="font-black leading-none" style="font-size:${lv.previewPx}px;">${lv.short}</div>
+            <div class="text-[10px] font-bold mt-1">${lv.label}</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectTheme(themeId, broadcastIfHost = true) {
+      applyTheme(themeId, true); // themes are per phone: never broadcast to the other players
+      playTone(720, 0.06, "triangle", 0.04);
       renderThemePopoverGrid();
       render();
     }
 
     function openThemePopover() {
       renderThemePopoverGrid();
+      renderTextSizeRow();
       const modal = document.getElementById("themePopoverModal");
       if (modal) modal.classList.remove("hidden");
     }
@@ -1532,7 +1696,8 @@
       multiple_choice: { label: "4-Choice", icon: "🎯", badgeClass: "bg-sky-500/20 text-sky-200 border-sky-400/40" },
       number_guess: { label: "Number Guess", icon: "🔢", badgeClass: "bg-purple-500/20 text-purple-200 border-purple-400/40" },
       ordering: { label: "Arrange Order", icon: "📶", badgeClass: "bg-emerald-400/20 text-emerald-200 border-emerald-400/40" },
-      song_guess: { label: "Name That Tune", icon: "🎵", badgeClass: "bg-pink-500/20 text-pink-200 border-pink-400/40" }
+      song_guess: { label: "Name That Tune", icon: "🎵", badgeClass: "bg-pink-500/20 text-pink-200 border-pink-400/40" },
+      image_guess: { label: "Picture Quiz", icon: "🖼️", badgeClass: "bg-sky-500/20 text-sky-200 border-sky-400/40" }
     };
 
     /*************************************************************************
@@ -2021,6 +2186,7 @@
     const state = {
       mode: "setup", // 'setup' | 'host' | 'guest'
       themeId: "monstera",
+      textSize: 0,
       soundOn: true,
       peer: null,
       roomCode: "",
@@ -2043,6 +2209,7 @@
       aiLanguage: "English",
       aiDifficulty: "Medium",
       aiAskMode: "mixed",
+      picKind: "movie",
       preparingMatch: false,
       lastMatchDeckKey: "",
       musicMode: "host", // 'host' = only the host phone plays clips, 'all' = every phone
@@ -2070,6 +2237,7 @@
         numberSpec: null,
         orderingItems: [],
         audio: null,
+        image: null,
         timeLeft: 20,
         duration: 20,
 
@@ -2109,8 +2277,90 @@
      *************************************************************************/
     const SONG_TYPES = ["song_guess", "song", "music_guess", "name_that_tune"];
 
+    const IMAGE_TYPES = ["image_guess", "image", "picture_guess", "photo_guess"];
+
     function isChoiceType(t) {
-      return t === "multiple_choice" || t === "song_guess";
+      return t === "multiple_choice" || t === "song_guess" || t === "image_guess";
+    }
+
+    // Quiz pictures may only come from these hosts (the URL is sent to every player's phone).
+    function isSafeImageUrl(u) {
+      try {
+        const url = new URL(String(u));
+        if (url.protocol !== "https:") return false;
+        const h = url.hostname.toLowerCase();
+        return h === "image.tmdb.org" || h === "upload.wikimedia.org";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function prefetchImageUrl(u) {
+      if (!isSafeImageUrl(u)) return;
+      try {
+        const im = new Image();
+        im.referrerPolicy = "no-referrer";
+        im.src = String(u);
+      } catch (e) {}
+    }
+
+    function normalizeImageItem(item, idx) {
+      const rawImg = item.image && typeof item.image === "object" ? item.image : null;
+      const imgUrl = rawImg ? rawImg.url : item.imageUrl;
+      if (!isSafeImageUrl(imgUrl)) return null;
+
+      let kind = String(item.kind || "").trim().toLowerCase();
+      if (!["movie", "nature"].includes(kind)) {
+        kind = rawImg && rawImg.source === "tmdb" ? "movie" : "nature";
+      }
+
+      let opts = null;
+      let cIdx = 0;
+      const rawCorrect = Number(item.correct);
+      if (
+        Array.isArray(item.options) &&
+        item.options.length >= 2 &&
+        Number.isInteger(rawCorrect) &&
+        rawCorrect >= 0 &&
+        rawCorrect < Math.min(4, item.options.length)
+      ) {
+        opts = item.options.slice(0, 4).map((o) => String(o).trim());
+        cIdx = rawCorrect;
+      } else if (item.answer && Array.isArray(item.distractors)) {
+        const answerText = String(item.answer).trim();
+        const seen = new Set([answerText.toLowerCase()]);
+        const dist = [];
+        item.distractors.forEach((d) => {
+          const t = String(d || "").trim();
+          if (t && !seen.has(t.toLowerCase())) {
+            seen.add(t.toLowerCase());
+            dist.push(t);
+          }
+        });
+        if (!answerText || !dist.length) return null;
+        opts = shuffleArray([answerText, ...dist.slice(0, 3)]);
+        cIdx = opts.indexOf(answerText);
+      }
+      if (!opts || opts.length < 2) return null;
+
+      const customTime = Number(item.time);
+      return {
+        type: "image_guess",
+        kind,
+        category: String(item.category || (kind === "movie" ? "Movies · Scene" : "Nature · Photo")).trim(),
+        question:
+          String(item.question || "").trim() ||
+          (kind === "movie" ? "Which movie is this scene from?" : "Which plant or animal is this?"),
+        options: opts,
+        correct: cIdx,
+        image: {
+          url: String(imgUrl),
+          credit: String((rawImg && rawImg.credit) || item.credit || "").slice(0, 200),
+          source: rawImg && rawImg.source ? String(rawImg.source).slice(0, 20) : kind === "movie" ? "tmdb" : "wikipedia"
+        },
+        time: Number.isFinite(customTime) && customTime >= 5 ? Math.min(60, customTime) : 20,
+        note: String(item.note || "").trim()
+      };
     }
 
     // Only allow Apple-hosted media (iTunes previews / artwork) — guards against hostile URLs sent by a host.
@@ -2315,7 +2565,8 @@
 
     function normalizeQuestionItem(item, idx = 0) {
       if (!item || typeof item !== "object") return null;
-      if (!item.question && !SONG_TYPES.includes(String(item.type || "").trim().toLowerCase())) return null;
+      const typeNameLc = String(item.type || "").trim().toLowerCase();
+      if (!item.question && !SONG_TYPES.includes(typeNameLc) && !IMAGE_TYPES.includes(typeNameLc)) return null;
 
       const rawType = String(item.type || "multiple_choice").trim().toLowerCase();
       if (rawType === "scale" || rawType === "range" || rawType === "slider") {
@@ -2324,6 +2575,9 @@
 
       if (SONG_TYPES.includes(rawType)) {
         return normalizeSongItem(item, idx);
+      }
+      if (IMAGE_TYPES.includes(rawType)) {
+        return normalizeImageItem(item, idx);
       }
 
       const category = String(item.category || `Round ${idx + 1}`).trim();
@@ -2923,6 +3177,10 @@
       if (q.type === "song_guess") {
         return `song:${normalizeQuestionTextKey(q.title)}|${normalizeQuestionTextKey(q.artist)}`;
       }
+      if (q.type === "image_guess") {
+        const ans = Array.isArray(q.options) ? q.options[q.correct] || "" : "";
+        return `img:${q.kind || ""}:${normalizeQuestionTextKey(ans)}`;
+      }
       if (q.type === "multiple_choice") {
         const ans = Array.isArray(q.options) ? q.options[q.correct] || "" : "";
         return `mc:${normalizeQuestionTextKey(ans)}`;
@@ -2939,7 +3197,11 @@
 
     function getDedupeText(q) {
       if (!q) return "";
-      return q.type === "song_guess" ? `song ${q.title || ""} ${q.artist || ""}` : String(q.question || "");
+      if (q.type === "song_guess") return `song ${q.title || ""} ${q.artist || ""}`;
+      if (q.type === "image_guess") {
+        return `img ${q.kind || ""} ${Array.isArray(q.options) ? q.options[q.correct] || "" : ""}`;
+      }
+      return String(q.question || "");
     }
 
     function buildHistoryEntry(q) {
@@ -2948,7 +3210,12 @@
         normText: normalizeQuestionTextKey(dedupeText),
         answerFp: getQuestionAnswerFingerprint(q),
         tokens: Array.from(extractContentTokens(dedupeText)),
-        label: q.type === "song_guess" ? `🎵 ${q.title} — ${q.artist}` : String(q.question || "").slice(0, 90)
+        label:
+          q.type === "song_guess"
+            ? `🎵 ${q.title} — ${q.artist}`
+            : q.type === "image_guess"
+            ? `${q.kind === "movie" ? "🎬" : "🌿"} ${Array.isArray(q.options) ? q.options[q.correct] || "" : ""}`
+            : String(q.question || "").slice(0, 90)
       };
     }
 
@@ -2970,7 +3237,7 @@
     }
 
     function isDuplicateQuestion(candidateQ, extraEntries = []) {
-      const candIsSong = candidateQ.type === "song_guess";
+      const candIsSong = candidateQ.type === "song_guess" || candidateQ.type === "image_guess"; // media: exact-answer duplicates only
       const candText = getDedupeText(candidateQ);
       const candNorm = normalizeQuestionTextKey(candText);
       const candTokens = extractContentTokens(candText);
@@ -2991,7 +3258,7 @@
 
       for (const item of pool) {
         if (!item.normText) continue;
-        const itemIsSong = String(item.answerFp || "").startsWith("song:");
+        const itemIsSong = /^(song|img):/.test(String(item.answerFp || ""));
 
         // Songs are only ever duplicates of the exact same song (title + artist).
         if (candIsSong || itemIsSong) {
@@ -3102,6 +3369,8 @@
       if (modeSel) modeSel.value = state.geminiStorageMode;
       if (modelSel) modelSel.value = state.geminiModel;
       if (keyInp) keyInp.value = getStoredGeminiApiKey();
+      const tmdbInp = document.getElementById("tmdbKeyInput");
+      if (tmdbInp) tmdbInp.value = getStoredTmdbKey();
       syncAiStudioOptionButtons();
       updateSeenHistoryCountDom();
       const modal = document.getElementById("aiGeneratorModal");
@@ -3124,6 +3393,13 @@
         btn.classList.toggle("th-tab-active", active);
         btn.classList.toggle("th-text-muted", !active);
       });
+      document.querySelectorAll(".pic-kind-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-kind") === state.picKind;
+        btn.classList.toggle("th-tab-active", active);
+        btn.classList.toggle("th-text-muted", !active);
+      });
+      const tmdbBlock = document.getElementById("tmdbKeyBlock");
+      if (tmdbBlock) tmdbBlock.classList.toggle("hidden", state.picKind !== "movie");
     }
 
     function closeAiStudioModal() {
@@ -3131,10 +3407,90 @@
       if (modal) modal.classList.add("hidden");
     }
 
+    const ALL_QUESTION_TYPES = ["multiple_choice", "number_guess", "ordering"];
+    const QUESTION_TYPE_INFO = {
+      multiple_choice: {
+        label: "4-Choice",
+        example: {
+          type: "multiple_choice",
+          category: "Category · Subtopic",
+          question: "Question text here?",
+          options: ["Option A", "Option B", "Option C", "Option D"],
+          correct: 0,
+          time: 15,
+          note: "Short fun fact shown on reveal."
+        }
+      },
+      number_guess: {
+        label: "Number",
+        example: {
+          type: "number_guess",
+          category: "Category · Number",
+          question: "In what year / how many...?",
+          target: 2004,
+          scale: "year",
+          tolerance: 5,
+          unit: "Year",
+          time: 15,
+          note: "Short explanation."
+        }
+      },
+      ordering: {
+        label: "Order",
+        example: {
+          type: "ordering",
+          category: "Category · Order",
+          question: "Arrange these 4 items from earliest to latest:",
+          items: ["Item 1", "Item 2", "Item 3", "Item 4"],
+          correctOrder: ["Earliest item", "Second item", "Third item", "Latest item"],
+          time: 20,
+          note: "Short explanation."
+        }
+      }
+    };
+
+    // Reads the AI Studio "Question Types" checkboxes (all three when the modal isn't available).
+    function getSelectedQuestionTypes() {
+      const mc = document.getElementById("aiTypeMc");
+      const num = document.getElementById("aiTypeNum");
+      const ord = document.getElementById("aiTypeOrd");
+      if (!mc && !num && !ord) return [...ALL_QUESTION_TYPES];
+      const types = [];
+      if (mc && mc.checked) types.push("multiple_choice");
+      if (num && num.checked) types.push("number_guess");
+      if (ord && ord.checked) types.push("ordering");
+      return types;
+    }
+
+    // Prompt text that only ever mentions the selected types (examples nudge Gemini, so unselected ones are left out).
+    function buildQuestionTypeRules(types) {
+      const chosen = ALL_QUESTION_TYPES.filter((t) => types.includes(t));
+      const excluded = ALL_QUESTION_TYPES.filter((t) => !chosen.includes(t));
+      let rules = `Use ONLY these question types: ${chosen.map((t) => `"${t}"`).join(", ")}.`;
+      if (excluded.length) {
+        rules += ` Do NOT output any ${excluded.map((t) => `"${t}"`).join(" or ")} questions, not even one.`;
+      }
+      rules += " Do NOT include slider or range question types.";
+      if (chosen.includes("number_guess")) {
+        rules +=
+          '\nDo NOT include hintMin or hintMax fields on "number_guess" questions.' +
+          '\nFor every "number_guess": set "scale" to "year" when the answer is a calendar year (unit "Year"), otherwise "quantity" (distances, counts, sizes, durations, money...). For "year" use a small "tolerance" in years (about 3-10 for modern years, up to 25-50 only for dates before 1800). For "quantity" give "tolerance" as an absolute number equal to about 15-30% of the target. The game re-checks and clamps these values.';
+      }
+      const schemaBlock =
+        "[\n" +
+        chosen
+          .map((t) => JSON.stringify(QUESTION_TYPE_INFO[t].example, null, 2).replace(/^/gm, "  "))
+          .join(",\n") +
+        "\n]";
+      return { rules, schemaBlock, chosen };
+    }
+
     async function callGeminiGenerateQuestions({ apiKey, model, topics, count, language, difficulty, allowedTypes, excludeLabels, extraAvoidTexts }) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-      const typesList = Array.isArray(allowedTypes) && allowedTypes.length ? allowedTypes : ["multiple_choice", "number_guess", "ordering"];
-      const typesStr = typesList.map((t) => `"${t}"`).join(", ");
+      const typesList = (Array.isArray(allowedTypes) && allowedTypes.length ? allowedTypes : ALL_QUESTION_TYPES).filter((t) =>
+        ALL_QUESTION_TYPES.includes(t)
+      );
+      const typeRules = buildQuestionTypeRules(typesList);
       const langInstruction =
         language === "Hungarian"
           ? "Write ALL questions, categories, options, items, units, and notes in natural Hungarian (magyar)."
@@ -3150,43 +3506,11 @@
 
       const prompt = `Create ${count} diverse, engaging ${difficulty}-difficulty trivia questions tailored for players who love: ${topics}.
 ${langInstruction}
-Mix ONLY these question types: ${typesStr}. Do NOT include slider or range question types.
-Do NOT include hintMin or hintMax fields on "number_guess" questions.
-For every "number_guess": set "scale" to "year" when the answer is a calendar year (unit "Year"), otherwise "quantity" (distances, counts, sizes, durations, money...). For "year" use a small "tolerance" in years (about 3-10 for modern years, up to 25-50 only for dates before 1800). For "quantity" give "tolerance" as an absolute number equal to about 15-30% of the target. The game re-checks and clamps these values.
+${typeRules.rules}
 ${exclusionBlock}${immediateAvoidBlock}
 
 Output ONLY a valid JSON array with no extra text using these exact schemas:
-[
-  {
-    "type": "multiple_choice",
-    "category": "Category · Subtopic",
-    "question": "Question text here?",
-    "options": ["Option A", "Option B", "Option C", "Option D"],
-    "correct": 0,
-    "time": 15,
-    "note": "Short fun fact shown on reveal."
-  },
-  {
-    "type": "number_guess",
-    "category": "Category · Number",
-    "question": "In what year / how many...?",
-    "target": 2004,
-    "scale": "year",
-    "tolerance": 5,
-    "unit": "Year",
-    "time": 15,
-    "note": "Short explanation."
-  },
-  {
-    "type": "ordering",
-    "category": "Category · Order",
-    "question": "Arrange these 4 items from earliest to latest:",
-    "items": ["Item 1", "Item 2", "Item 3", "Item 4"],
-    "correctOrder": ["Earliest item", "Second item", "Third item", "Latest item"],
-    "time": 20,
-    "note": "Short explanation."
-  }
-]`;
+${typeRules.schemaBlock}`;
 
       const response = await fetch(endpoint, {
         method: "POST",
@@ -3228,7 +3552,19 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
         .trim();
 
       const parsed = JSON.parse(cleaned);
-      return Array.isArray(parsed) ? parsed : Array.isArray(parsed.questions) ? parsed.questions : [];
+      const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.questions) ? parsed.questions : [];
+
+      // Gemini sometimes ignores instructions: never accept a type the host deselected.
+      let wrongType = 0;
+      const kept = list.filter((raw) => {
+        const norm = normalizeQuestionItem(raw);
+        if (!norm) return true; // invalid items are handled (and dropped) by the normal pipeline
+        if (typesList.includes(norm.type)) return true;
+        wrongType++;
+        return false;
+      });
+      kept.droppedByType = wrongType;
+      return kept;
     }
 
     async function handleGenerateGeminiQuestions() {
@@ -3243,10 +3579,7 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
       const appendToggle = document.getElementById("geminiAppendToggle");
       const genBtn = document.getElementById("generateGeminiBtn");
 
-      const allowedTypes = [];
-      if (document.getElementById("aiTypeMc")?.checked) allowedTypes.push("multiple_choice");
-      if (document.getElementById("aiTypeNum")?.checked) allowedTypes.push("number_guess");
-      if (document.getElementById("aiTypeOrd")?.checked) allowedTypes.push("ordering");
+      const allowedTypes = getSelectedQuestionTypes();
       if (!allowedTypes.length) {
         setAiGenerationFeedback("error", "❌ Please check at least one question type (4-Choice, Number, or Order).");
         showToast("Select at least one question type.");
@@ -3298,6 +3631,7 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
         const accepted = [];
         const rejectedTexts = [];
         let attempts = 0;
+        let wrongTypeTotal = 0;
 
         while (accepted.length < desiredCount && attempts < 3) {
           attempts++;
@@ -3321,6 +3655,7 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
             extraAvoidTexts: rejectedTexts
           });
 
+          wrongTypeTotal += batch.droppedByType || 0;
           const { uniqueQuestions, duplicateCount } = deduplicateQuestionBatch(batch);
           if (duplicateCount > 0) {
             batch.forEach((raw) => {
@@ -3339,7 +3674,11 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
         }
 
         if (!accepted.length) {
-          throw new Error("Could not generate unique questions after deduplication.");
+          throw new Error(
+            wrongTypeTotal > 0
+              ? "Gemini kept returning question types you deselected. Try again, or adjust the topic."
+              : "Could not generate unique questions after deduplication."
+          );
         }
 
         let targetDeckTitle = "";
@@ -3370,7 +3709,9 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
 
         setAiGenerationFeedback(
           "success",
-          `✅ Success! ${shouldAppend ? "Appended" : "Added"} ${accepted.length} unique ${state.aiDifficulty} questions to "${targetDeckTitle}" and logged them to seen history.`
+          `✅ Success! ${shouldAppend ? "Appended" : "Added"} ${accepted.length} unique ${state.aiDifficulty} questions to "${targetDeckTitle}" and logged them to seen history.${
+            wrongTypeTotal > 0 ? ` (Discarded ${wrongTypeTotal} question(s) of deselected types.)` : ""
+          }`
         );
         showToast(`✅ Generated ${accepted.length} unique questions!`);
         render();
@@ -3459,41 +3800,19 @@ Output ONLY a valid JSON array with no extra text using these exact schemas:
     }
 
     function copyGeminiPrompt() {
+      const types = getSelectedQuestionTypes();
+      if (!types.length) {
+        showToast("Select at least one question type in AI Studio first.");
+        return;
+      }
+      const { rules, schemaBlock, chosen } = buildQuestionTypeRules(types);
       const prompt = `Create 8 diverse, engaging trivia questions for a live multiplayer Trivia Arena game (general knowledge, pop culture, TV shows, movies, music, books, travel, science & fun facts).
-Output ONLY a valid JSON array with no extra text, mixing ONLY these 3 question types ("multiple_choice", "number_guess", and "ordering")—do NOT include slider or range question types—using these exact schemas. For every "number_guess" set "scale" to "year" (calendar-year answers, unit "Year", small tolerance of about 3-10 years for modern dates) or "quantity" (anything else, tolerance about 15-30% of the target):
+${rules}
+Output ONLY a valid JSON array with no extra text using these exact schemas:
 
-[
-  {
-    "type": "multiple_choice",
-    "category": "TV Shows · UK Comedy",
-    "question": "Question text here?",
-    "options": ["Option A", "Option B", "Option C", "Option D"],
-    "correct": 0,
-    "time": 15,
-    "note": "Short fun fact shown on reveal."
-  },
-  {
-    "type": "number_guess",
-    "category": "Music · Release Year",
-    "question": "In what year / how many...?",
-    "target": 2004,
-    "scale": "year",
-    "tolerance": 5,
-    "unit": "Year",
-    "time": 15,
-    "note": "Short explanation."
-  },
-  {
-    "type": "ordering",
-    "category": "Timeline · Chronological",
-    "question": "Arrange these 4 items from earliest to latest:",
-    "items": ["Item 1", "Item 2", "Item 3", "Item 4"],
-    "correctOrder": ["Earliest item", "Second item", "Third item", "Latest item"],
-    "time": 20,
-    "note": "Short explanation."
-  }
-]`;
-      copyTextFallback(prompt, "✨ Multi-Type Gemini prompt copied! Paste into Gemini, then tap 1-Tap Paste JSON.");
+${schemaBlock}`;
+      const labels = chosen.map((t) => QUESTION_TYPE_INFO[t].label).join(", ");
+      copyTextFallback(prompt, `✨ Gemini prompt copied (${labels})! Paste into Gemini, then tap 1-Tap Paste JSON.`);
     }
 
     function handleJsonFileUpload(event) {
@@ -4576,6 +4895,526 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     }
 
     /*************************************************************************
+     * 9D. PICTURE ROUND: TMDB MOVIE SCENES + WIKIPEDIA PLANTS & ANIMALS
+     *************************************************************************/
+    const STORAGE_TMDB_KEY_LOCAL = "bfa_tmdb_key_local_v1";
+    const STORAGE_TMDB_KEY_SESSION = "bfa_tmdb_key_session_v1";
+
+    function getStoredTmdbKey() {
+      try {
+        const sessKey = sessionStorage.getItem(STORAGE_TMDB_KEY_SESSION) || "";
+        const locKey = localStorage.getItem(STORAGE_TMDB_KEY_LOCAL) || "";
+        return state.geminiStorageMode === "local" ? locKey || sessKey : sessKey || locKey;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function persistTmdbKey(rawKey) {
+      const clean = String(rawKey || "").trim();
+      try {
+        if (!clean) {
+          sessionStorage.removeItem(STORAGE_TMDB_KEY_SESSION);
+          localStorage.removeItem(STORAGE_TMDB_KEY_LOCAL);
+        } else if (state.geminiStorageMode === "local") {
+          localStorage.setItem(STORAGE_TMDB_KEY_LOCAL, clean);
+          sessionStorage.removeItem(STORAGE_TMDB_KEY_SESSION);
+        } else {
+          sessionStorage.setItem(STORAGE_TMDB_KEY_SESSION, clean);
+          localStorage.removeItem(STORAGE_TMDB_KEY_LOCAL);
+        }
+      } catch (e) {}
+    }
+
+    function preloadImage(url, timeoutMs = 12000) {
+      return new Promise((resolve, reject) => {
+        const im = new Image();
+        const timer = setTimeout(() => reject(new Error("picture timed out")), timeoutMs);
+        im.onload = () => {
+          clearTimeout(timer);
+          resolve(true);
+        };
+        im.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error("picture failed to load"));
+        };
+        im.referrerPolicy = "no-referrer";
+        im.src = url;
+      });
+    }
+
+    /* ---------- TMDB ---------- */
+    class TmdbKeyError extends Error {}
+
+    async function tmdbFetch(path, params, key, retried = false) {
+      const url = new URL("https://api.themoviedb.org/3" + path);
+      Object.entries(params || {}).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+      // The long "Read Access Token" (JWT) goes in a header, the short v3 "API Key" goes in the URL.
+      const isToken = key.length > 60 && key.startsWith("eyJ");
+      if (!isToken) url.searchParams.set("api_key", key);
+      const r = await fetch(url.toString(), isToken ? { headers: { Authorization: "Bearer " + key, accept: "application/json" } } : undefined);
+      if (r.status === 401) {
+        throw new TmdbKeyError("TMDB rejected the key (401). Copy the \"API Key\" or the \"API Read Access Token\" from themoviedb.org/settings/api.");
+      }
+      if (r.status === 429 && !retried) {
+        await sleep(2500);
+        return tmdbFetch(path, params, key, true);
+      }
+      if (!r.ok) throw new Error("TMDB HTTP " + r.status);
+      return r.json();
+    }
+
+    // Finds a text-free scene image for the film. Returns null when TMDB has no suitable still.
+    async function findMovieScene(key, title, year) {
+      let results = [];
+      const base = { query: title, include_adult: "false", language: "en-US" };
+      if (year) {
+        const d = await tmdbFetch("/search/movie", { ...base, year: String(year) }, key);
+        results = Array.isArray(d.results) ? d.results : [];
+      }
+      if (!results.length) {
+        const d = await tmdbFetch("/search/movie", base, key);
+        results = Array.isArray(d.results) ? d.results : [];
+      }
+      const want = normMatch(title);
+      let best = null;
+      let bestScore = 0;
+      results.slice(0, 10).forEach((r) => {
+        const t = normMatch(r.title);
+        const o = normMatch(r.original_title);
+        let sc = 0;
+        if (t === want || o === want) sc = 3;
+        else if (t.includes(want) || want.includes(t)) sc = 1;
+        if (!sc) return;
+        const ry = Number(String(r.release_date || "").slice(0, 4));
+        if (year && ry) {
+          if (ry === Number(year)) sc += 2;
+          else if (Math.abs(ry - Number(year)) === 1) sc += 1;
+          else sc -= 2;
+        }
+        sc += Math.min(1, (r.popularity || 0) / 100);
+        if (sc > bestScore) {
+          best = r;
+          bestScore = sc;
+        }
+      });
+      if (!best || bestScore < 2) return null;
+
+      const imgs = await tmdbFetch("/movie/" + best.id + "/images", { include_image_language: "null" }, key);
+      const backs = (Array.isArray(imgs.backdrops) ? imgs.backdrops : [])
+        .filter((b) => !b.iso_639_1 && b.file_path && b.width >= 1280 && b.aspect_ratio > 1.6)
+        .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0))
+        .slice(0, 5);
+      if (!backs.length) return null;
+      const pick = backs[Math.floor(Math.random() * backs.length)];
+      return {
+        image: { url: "https://image.tmdb.org/t/p/w780" + pick.file_path, credit: "", source: "tmdb" },
+        tmdbId: best.id
+      };
+    }
+
+    async function tmdbRecommendationLabels(key, movieId, exclude) {
+      try {
+        const d = await tmdbFetch("/movie/" + movieId + "/recommendations", { language: "en-US" }, key);
+        return (Array.isArray(d.results) ? d.results : [])
+          .map((r) => {
+            const y = String(r.release_date || "").slice(0, 4);
+            return r.title ? (y ? `${r.title} (${y})` : r.title) : "";
+          })
+          .filter((t) => t && !exclude.has(t.toLowerCase()))
+          .slice(0, 6);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    /* ---------- Wikipedia / Wikimedia Commons ---------- */
+    async function wikiApi(params) {
+      const url = new URL("https://en.wikipedia.org/w/api.php");
+      Object.entries({ format: "json", formatversion: "2", origin: "*", ...params }).forEach(([k, v]) =>
+        url.searchParams.set(k, String(v))
+      );
+      const r = await fetch(url.toString());
+      if (!r.ok) throw new Error("Wikipedia HTTP " + r.status);
+      return r.json();
+    }
+
+    function stripHtmlText(html) {
+      return String(html || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    }
+
+    // Returns a free-licensed photo for the species, or null. Throws only when Wikipedia is unreachable.
+    async function findNaturePhoto(scientificName, englishName) {
+      const titles = [scientificName, englishName].map((t) => String(t || "").trim()).filter(Boolean);
+      for (const t of titles) {
+        const d = await wikiApi({
+          action: "query",
+          redirects: "1",
+          titles: t,
+          prop: "pageimages|pageprops",
+          piprop: "thumbnail|name",
+          pithumbsize: "960",
+          ppprop: "disambiguation"
+        });
+        const p = d && d.query && d.query.pages && d.query.pages[0];
+        if (!p || p.missing || (p.pageprops && "disambiguation" in p.pageprops)) continue;
+        const file = p.pageimage;
+        const thumb = p.thumbnail && p.thumbnail.source;
+        if (!file || !thumb || !/\.(jpe?g|webp)$/i.test(file) || !isSafeImageUrl(thumb)) continue;
+        if (!thumb.includes("/wikipedia/commons/")) continue; // only freely licensed Commons files
+
+        let credit = "Photo: Wikimedia Commons";
+        try {
+          const m = await wikiApi({
+            action: "query",
+            titles: "File:" + file,
+            prop: "imageinfo",
+            iiprop: "extmetadata",
+            iiextmetadatafilter: "Artist|LicenseShortName"
+          });
+          const info = m && m.query && m.query.pages && m.query.pages[0] && m.query.pages[0].imageinfo;
+          const meta = info && info[0] && info[0].extmetadata;
+          if (meta) {
+            const artist = stripHtmlText(meta.Artist && meta.Artist.value).slice(0, 60);
+            const lic = stripHtmlText(meta.LicenseShortName && meta.LicenseShortName.value).slice(0, 30);
+            credit = `Photo: ${artist || "Wikimedia Commons contributor"}${lic ? " · " + lic : ""} · via Wikipedia`;
+          }
+        } catch (e) {}
+        return { image: { url: thumb, credit, source: "wikipedia" } };
+      }
+      return null;
+    }
+
+    /* ---------- Gemini suggestions ---------- */
+    async function geminiJsonArray({ apiKey, model, prompt }) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.9, responseMimeType: "application/json" }
+        })
+      });
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => "");
+        throw new Error(`Gemini API HTTP ${response.status}${errBody ? `: ${errBody.slice(0, 140)}` : ""}`);
+      }
+      const data = await response.json();
+      const rawText =
+        data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        data.candidates[0].content.parts && data.candidates[0].content.parts[0] &&
+        data.candidates[0].content.parts[0].text;
+      if (!rawText) throw new Error("Empty response from Gemini API.");
+      const cleaned = String(rawText).replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      return Array.isArray(parsed) ? parsed : Array.isArray(parsed.questions) ? parsed.questions : [];
+    }
+
+    function buildPictureExclusion(excludeLabels) {
+      return excludeLabels && excludeLabels.length
+        ? `\nDo NOT use any of these again:\n- ${excludeLabels.slice(-120).join("\n- ")}`
+        : "";
+    }
+
+    function buildMoviePrompt({ count, vibe, language, difficulty, excludeLabels }) {
+      const langRule =
+        language === "Hungarian"
+          ? 'Write "label", "distractors" and "note" in Hungarian: use the Hungarian release title of each film where one exists (otherwise the original title), always followed by the year in parentheses.'
+          : 'Write "label", "distractors" and "note" in English: use the well-known English title followed by the year in parentheses.';
+      return `You are writing "Which movie is this scene from?" questions for a multiplayer trivia game. Players will see a text-free promotional still / backdrop image from the film and must pick its title.
+
+Create ${count} ${difficulty}-difficulty items. Theme: ${vibe}.
+${langRule}
+
+Rules:
+- Only REAL feature films that exist on TMDB (The Movie Database). Never invent films.
+- "title" = official English title (used for the database lookup, no year), "year" = release year as a number.
+- Prefer films with a visually distinctive look that fans could recognise from a single frame.
+- Difficulty guide: Easy = worldwide blockbusters, Medium = well known, Spicy / Hard = cult films, older classics, foreign cinema.
+- "label" = the correct answer as shown to players, "Title (Year)".
+- "distractors" = exactly 3 OTHER real films, written exactly like "label" (Title (Year)), with a similar genre, era or tone so they are plausible but clearly different films. Never the same film as the answer.
+- "note" = one short fun fact shown after the reveal (it may name the film).
+- All films must be different from each other.${buildPictureExclusion(excludeLabels)}
+
+Output ONLY a valid JSON array with no extra text, exactly in this shape:
+[
+  {
+    "title": "Blade Runner 2049",
+    "year": 2017,
+    "label": "Blade Runner 2049 (2017)",
+    "distractors": ["Dune (2021)", "Arrival (2016)", "Ex Machina (2014)"],
+    "note": "Short fun fact."
+  }
+]`;
+    }
+
+    function buildNaturePrompt({ count, vibe, language, difficulty, excludeLabels }) {
+      const langRule =
+        language === "Hungarian"
+          ? 'Write "label", "distractors" and "note" in Hungarian (use the common Hungarian names). Keep "scientificName" and "englishName" in Latin / English.'
+          : 'Write "label", "distractors" and "note" in English.';
+      return `You are writing "Which plant or animal is this?" questions for a multiplayer trivia game. Players will see a clear photo of the species (taken from its English Wikipedia article) and must pick its name.
+
+Create ${count} ${difficulty}-difficulty items. Theme: ${vibe}.
+${langRule}
+
+Rules:
+- Only REAL species that have their own English Wikipedia article with a photo. Never invent species.
+- "scientificName" = the exact binomial name (e.g. "Monstera deliciosa"), "englishName" = the common English name, "kind" = "plant" or "animal".
+- "label" = the correct answer as shown to players (the common name, not the Latin name).
+- "distractors" = exactly 3 OTHER real species' common names in the same language as "label", of a similar look or the same group (same family / similar shape), so they are plausible but definitely different species.
+- Difficulty guide: Easy = species nearly everyone knows, Medium = well known to hobbyists, Spicy / Hard = look-alikes and less common species.
+- "note" = one short fun fact shown after the reveal (it may name the species).
+- All species must be different from each other.${buildPictureExclusion(excludeLabels)}
+
+Output ONLY a valid JSON array with no extra text, exactly in this shape:
+[
+  {
+    "scientificName": "Monstera deliciosa",
+    "englishName": "Swiss cheese plant",
+    "kind": "plant",
+    "label": "Swiss cheese plant",
+    "distractors": ["Rubber plant", "Fiddle-leaf fig", "Philodendron"],
+    "note": "Short fun fact."
+  }
+]`;
+    }
+
+    function cleanDistractors(list, answerLabel) {
+      const seen = new Set([String(answerLabel || "").toLowerCase()]);
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach((d) => {
+        const t = String(d || "").trim();
+        if (t && !seen.has(t.toLowerCase())) {
+          seen.add(t.toLowerCase());
+          out.push(t);
+        }
+      });
+      return out;
+    }
+
+    async function handleGeneratePictureRound() {
+      if (state.isGeneratingAi) return;
+      const statusId = "picGenerationStatus";
+      const feedback = (kind, msg) => setAiGenerationFeedback(kind, msg, statusId);
+      const kind = state.picKind === "nature" ? "nature" : "movie";
+
+      const keyInp = byId("geminiApiKeyInput");
+      const modeSel = byId("geminiStorageModeSelect");
+      const modelSel = byId("geminiModelSelect");
+      const vibeInp = byId("picVibeInput");
+      const countInp = byId("picCountInput");
+      const tmdbInp = byId("tmdbKeyInput");
+      const seriesNameInp = byId("geminiSeriesNameInput");
+      const appendToggle = byId("geminiAppendToggle");
+      const btn = byId("generatePicBtn");
+
+      const apiKey = (keyInp ? keyInp.value : getStoredGeminiApiKey()).trim();
+      const model = modelSel ? modelSel.value : state.geminiModel;
+      const vibe = (vibeInp ? vibeInp.value : "").trim() || (kind === "movie" ? "Famous films" : "Well-known plants and animals");
+      const desired = Math.floor(Number(countInp ? countInp.value : 6));
+      const customSeriesName = (seriesNameInp ? seriesNameInp.value : "").trim();
+      const shouldAppend = !!(appendToggle && appendToggle.checked);
+      const tmdbKey = (tmdbInp ? tmdbInp.value : getStoredTmdbKey()).trim();
+
+      if (!Number.isFinite(desired) || desired < 1 || desired > 20) {
+        feedback("error", "❌ Enter a number of pictures between 1 and 20.");
+        return;
+      }
+      if (!apiKey) {
+        feedback("error", "❌ Missing Gemini API key — paste it in the key field at the top first.");
+        if (keyInp) keyInp.focus();
+        return;
+      }
+      if (kind === "movie" && !tmdbKey) {
+        feedback("error", "❌ Movie scenes need a free TMDB key — paste it in the TMDB key field (themoviedb.org → Settings → API).");
+        if (tmdbInp) tmdbInp.focus();
+        return;
+      }
+
+      state.geminiModel = model;
+      persistGeminiApiKey(apiKey, modeSel ? modeSel.value : state.geminiStorageMode);
+      if (kind === "movie") persistTmdbKey(tmdbKey);
+
+      state.isGeneratingAi = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add("opacity-60");
+        btn.textContent = "⏳ Building picture round...";
+      }
+
+      try {
+        const labelPrefix = kind === "movie" ? "🎬" : "🌿";
+        const excludeLabels = [
+          ...state.seenHistory.map((h) => h.label).filter((l) => l && l.startsWith(labelPrefix)),
+          ...state.activeDeck.questions
+            .filter((q) => q.type === "image_guess" && q.kind === kind)
+            .map((q) => `${labelPrefix} ${q.options[q.correct]}`)
+        ];
+
+        const accepted = [];
+        const rejected = [];
+        let attempts = 0;
+        let checked = 0;
+        let noPicture = 0;
+        let netFails = 0;
+        let lastStatus = "";
+        const sourceName = kind === "movie" ? "TMDB" : "Wikipedia";
+
+        while (accepted.length < desired && attempts < 3) {
+          attempts++;
+          const needed = desired - accepted.length;
+          const ask = Math.min(30, Math.ceil(needed * 1.7) + 1);
+          feedback("loading", `⏳ Asking Gemini for ${ask} ideas (pass ${attempts}/3)...`);
+
+          const promptArgs = { count: ask, vibe, language: state.aiLanguage, difficulty: state.aiDifficulty, excludeLabels: [...excludeLabels, ...rejected] };
+          const batch = await geminiJsonArray({
+            apiKey,
+            model,
+            prompt: kind === "movie" ? buildMoviePrompt(promptArgs) : buildNaturePrompt(promptArgs)
+          });
+
+          for (let i = 0; i < batch.length && accepted.length < desired; i++) {
+            const raw = batch[i] || {};
+            let answerLabel = "";
+            let lookup = null;
+
+            if (kind === "movie") {
+              const title = String(raw.title || "").trim();
+              const year = Number(raw.year);
+              if (!title) continue;
+              answerLabel = String(raw.label || "").trim() || (Number.isFinite(year) ? `${title} (${year})` : title);
+              lookup = () => findMovieScene(tmdbKey, title, Number.isFinite(year) ? year : 0);
+            } else {
+              const sci = String(raw.scientificName || "").trim();
+              const eng = String(raw.englishName || "").trim();
+              if (!sci && !eng) continue;
+              answerLabel = String(raw.label || "").trim() || eng || sci;
+              lookup = () => findNaturePhoto(sci, eng);
+            }
+
+            if (isDuplicateQuestion({ type: "image_guess", kind, options: [answerLabel], correct: 0 }, accepted)) continue;
+
+            checked++;
+            feedback("loading", `🔎 Finding picture ${checked}… (${accepted.length}/${desired} ready)${lastStatus ? " · last: " + lastStatus : ""}`);
+
+            let media = null;
+            try {
+              media = await lookup();
+              netFails = 0;
+            } catch (e) {
+              if (e instanceof TmdbKeyError) throw e;
+              netFails++;
+              lastStatus = `❌ ${sourceName} unreachable`;
+              if (netFails >= 3) {
+                throw new Error(`Could not reach ${sourceName} 3 times in a row. Check your connection, VPN or content blockers, then try 'Test pictures'.`);
+              }
+              continue;
+            }
+            if (!media) {
+              noPicture++;
+              rejected.push(`${labelPrefix} ${answerLabel}`);
+              lastStatus = "⚠️ no suitable picture";
+              continue;
+            }
+
+            let distractors = cleanDistractors(raw.distractors, answerLabel);
+            if (kind === "movie" && distractors.length < 3 && media.tmdbId) {
+              const have = new Set([answerLabel.toLowerCase(), ...distractors.map((d) => d.toLowerCase())]);
+              const extra = await tmdbRecommendationLabels(tmdbKey, media.tmdbId, have);
+              distractors = [...distractors, ...extra].slice(0, 3);
+            }
+            if (distractors.length < 2) {
+              lastStatus = "⚠️ not enough wrong answers";
+              continue;
+            }
+
+            lastStatus = `✅ ${sourceName}`;
+            const q = normalizeQuestionItem(
+              {
+                type: "image_guess",
+                kind,
+                category: kind === "movie" ? "Movies · Scene" : raw.kind === "animal" ? "Nature · Animal" : "Nature · Plant",
+                answer: answerLabel,
+                distractors: distractors.slice(0, 3),
+                image: media.image,
+                note: raw.note
+              },
+              accepted.length
+            );
+            if (q) accepted.push(q);
+          }
+        }
+
+        if (!accepted.length) {
+          throw new Error(`No suitable ${kind === "movie" ? "movie scenes" : "photos"} could be found. Try a different topic.`);
+        }
+
+        const targetTitle = addQuestionsToDecks(accepted, {
+          shouldAppend,
+          customSeriesName,
+          fallbackTitle: `${labelPrefix} ${vibe.split(",")[0].trim().slice(0, 22)}`
+        });
+        recordQuestionsInSeenHistory(accepted);
+        savePersistedData();
+        if (state.mode === "host") broadcastSyncedGameState();
+
+        const short = accepted.length < desired ? ` Wanted ${desired}; ${noPicture} idea(s) had no suitable picture.` : "";
+        feedback("success", `✅ Added ${accepted.length} picture question(s) to "${targetTitle}" via ${sourceName}.${short}`);
+        showToast(`🖼️ Picture round ready: ${accepted.length} questions!`);
+        render();
+      } catch (err) {
+        const msg = err && err.message ? err.message : "Failed to build picture round.";
+        feedback("error", `❌ ${msg}`);
+        showToast(`❌ ${msg}`, 4500);
+      } finally {
+        state.isGeneratingAi = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove("opacity-60");
+          btn.textContent = "🖼️ Generate Picture Round";
+        }
+      }
+    }
+
+    async function testPictureSources() {
+      const feedback = (kind, msg) => setAiGenerationFeedback(kind, msg, "picGenerationStatus");
+      const lines = [];
+      let anyError = false;
+
+      feedback("loading", "⏳ Checking Wikipedia pictures...");
+      try {
+        const m = await findNaturePhoto("Monstera deliciosa", "Swiss cheese plant");
+        if (!m) throw new Error("no photo returned");
+        await preloadImage(m.image.url);
+        lines.push("✅ Wikipedia: lookup and picture OK");
+      } catch (e) {
+        anyError = true;
+        lines.push("❌ Wikipedia: " + (e && e.message ? e.message : "failed"));
+      }
+
+      const tmdbInp = byId("tmdbKeyInput");
+      const key = (tmdbInp ? tmdbInp.value : getStoredTmdbKey()).trim();
+      if (!key) {
+        lines.push("ℹ️ TMDB: no key entered yet (needed for movie scenes only)");
+      } else {
+        feedback("loading", lines.join(" · ") + " · ⏳ Checking TMDB...");
+        try {
+          persistTmdbKey(key);
+          const m = await findMovieScene(key, "The Matrix", 1999);
+          if (!m) throw new Error("key works, but no scene image came back");
+          await preloadImage(m.image.url);
+          lines.push("✅ TMDB: key, lookup and picture OK");
+        } catch (e) {
+          anyError = true;
+          lines.push("❌ TMDB: " + (e && e.message ? e.message : "failed"));
+        }
+      }
+      feedback(anyError ? "error" : "success", lines.join("  |  "));
+    }
+
+    /*************************************************************************
      * 10. HOST-AS-PLAYER ENGINE (RUNS DIRECTLY ON PHONE 1)
      *************************************************************************/
     function generateRoomCode() {
@@ -4650,6 +5489,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         numberSpec: null,
         orderingItems: [],
         audio: null,
+        image: null,
         timeLeft: state.defaultDuration,
         duration: state.defaultDuration,
         hasLockedAnswer: false,
@@ -4800,7 +5640,6 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     function broadcastSyncedGameState() {
       state.game.players = buildPublicPlayerList();
       const safeSnapshot = {
-        themeId: state.themeId,
         phase: state.game.phase,
         players: state.game.players,
         qIndex: state.game.qIndex,
@@ -4812,6 +5651,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         numberSpec: state.game.numberSpec,
         orderingItems: state.game.orderingItems,
         audio: state.game.audio ? { url: state.musicMode === "all" ? state.game.audio.url : "" } : null,
+        image: state.game.image ? { url: state.game.image.url } : null,
         musicMode: state.musicMode,
         timeLeft: state.game.timeLeft,
         duration: state.game.duration,
@@ -4920,6 +5760,8 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         q.type === "ordering" ? createShuffledOrderingList(q.correctOrder) : [];
       state.game.audio =
         q.type === "song_guess" && q.audio && isSafeMediaUrl(q.audio.url) ? { url: q.audio.url } : null;
+      state.game.image =
+        q.type === "image_guess" && q.image && isSafeImageUrl(q.image.url) ? { url: q.image.url } : null;
 
       initializeLocalDraftForQuestion();
 
@@ -5038,8 +5880,20 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
                 year: q.audio && q.audio.year ? q.audio.year : ""
               }
             : null,
+        imageCredit:
+          q.type === "image_guess" && q.image
+            ? { text: q.image.credit || "", source: q.image.source || "", kind: q.kind || "" }
+            : null,
+        prefetchImage: (() => {
+          const nextRaw = state.activeDeck.questions[state.game.qIndex + 1];
+          const nextQ = nextRaw ? normalizeQuestionItem(nextRaw) : null;
+          return nextQ && nextQ.type === "image_guess" && nextQ.image && isSafeImageUrl(nextQ.image.url)
+            ? nextQ.image.url
+            : "";
+        })(),
         playerResults: results
       };
+      if (state.game.revealInfo.prefetchImage) prefetchImageUrl(state.game.revealInfo.prefetchImage);
 
       const myRes = results.find((r) => r.id === state.game.myPlayerId);
       if (myRes && myRes.isPositive) {
@@ -5263,10 +6117,6 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       const prevPhase = state.game.phase;
       const prevQIndex = state.game.qIndex;
 
-      if (incoming.themeId && ARENA_THEMES[incoming.themeId] && incoming.themeId !== state.themeId) {
-        applyTheme(incoming.themeId, false);
-      }
-
       state.game.phase = incoming.phase;
       state.game.players = incoming.players || [];
       state.game.qIndex = incoming.qIndex;
@@ -5280,6 +6130,8 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       state.game.audio = incoming.audio
         ? { url: isSafeMediaUrl(incoming.audio.url) ? String(incoming.audio.url) : "" }
         : null;
+      state.game.image =
+        incoming.image && isSafeImageUrl(incoming.image.url) ? { url: String(incoming.image.url) } : null;
       state.musicMode = incoming.musicMode === "all" ? "all" : "host";
       state.game.timeLeft = incoming.timeLeft;
       state.game.duration = incoming.duration;
@@ -5321,6 +6173,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       }
 
       if (incoming.phase === "reveal" && prevPhase !== "reveal") {
+        if (incoming.revealInfo && incoming.revealInfo.prefetchImage) prefetchImageUrl(incoming.revealInfo.prefetchImage);
         clearInterval(state.guestClient.localTimerInterval);
         const myRes =
           incoming.revealInfo &&
@@ -5655,9 +6508,9 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
 
       return `
         <div class="rounded-3xl th-card border p-4 sm:p-5 shadow-xl space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-black uppercase tracking-wider th-text-accent">${escapeHtml(headerLabel)}</span>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               ${AVATAR_PRESETS.map(
                 (p, idx) => `
                 <button
@@ -5696,7 +6549,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
                       type="text"
                       maxlength="18"
                       value="${escapeHtml(state.nickname)}"
-                      placeholder="e.g., Alex or Sam"
+                      placeholder="Your nickname"
                       class="w-full px-3.5 py-3 rounded-2xl th-inset border focus:outline-none text-sm sm:text-base font-black th-text-main"
                     />
                   </div>`
@@ -6337,6 +7190,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       state.game.numberSpec = null;
       state.game.orderingItems = [];
       state.game.audio = null;
+      state.game.image = null;
       state.game.hasLockedAnswer = false;
       state.game.myLockedSummary = "";
 
@@ -6557,8 +7411,8 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
                   type="number"
                   inputmode="decimal"
                   value="${escapeHtml(g.draftNumberVal)}"
-                  placeholder="Type your guess..."
-                  class="w-full px-4 py-3 rounded-2xl th-inset border-2 border-emerald-400/50 focus:border-amber-400 focus:outline-none text-center text-lg font-black th-text-gold tabular-nums"
+                  placeholder="Your guess"
+                  class="w-full ${unitLabel ? "pl-4 pr-12" : "px-4"} py-3 rounded-2xl th-inset border-2 border-emerald-400/50 focus:border-amber-400 focus:outline-none text-center text-lg font-black th-text-gold tabular-nums"
                 />
                 ${
                   unitLabel
@@ -6677,24 +7531,15 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
               ${escapeHtml(g.questionText || "")}
             </h2>
             ${g.audio ? (g.audio.url ? renderAudioPanel() : renderHostSpeakerNote()) : ""}
+            ${g.image ? renderQuestionImage(g.image.url) : ""}
           </div>
 
           <div class="rounded-3xl th-card-grad border p-4 sm:p-5 shadow-xl">
             ${inputArea}
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            ${players
-              .map(
-                (p) => `
-              <div class="px-2.5 py-1 rounded-full th-card border th-border flex items-center gap-1.5 text-[11px] font-bold">
-                <span>${p.locked ? "✅" : "⏳"}</span>
-                <span class="th-text-main">${escapeHtml(p.name)}</span>
-                <span class="th-text-gold tabular-nums">${Number(p.score || 0).toLocaleString()}</span>
-              </div>
-            `
-              )
-              .join("")}
+          <div id="playerLockChips" class="flex flex-wrap items-center justify-center gap-2">
+            ${renderPlayerLockChipsInner(players)}
           </div>
         </div>
       `;
@@ -6717,6 +7562,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             <div class="text-sm sm:text-base font-black th-text-main leading-snug">
               ${escapeHtml(g.questionText || "")}
             </div>
+            ${g.image ? renderQuestionImage(g.image.url) + renderImageCredit(info.imageCredit) : ""}
             <div class="p-3 rounded-2xl th-inset border border-emerald-400/50 space-y-1.5">
               <div class="text-xs font-extrabold th-text-accent">
                 ✅ ${escapeHtml(info.correctHeadline || "")}
@@ -6807,8 +7653,72 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     /*************************************************************************
      * 15. MASTER RENDER & UNIFIED DELEGATED EVENT LISTENERS
      *************************************************************************/
+    function renderQuestionImage(url) {
+      return `
+        <div class="relative w-full rounded-2xl overflow-hidden th-inset border th-border flex items-center justify-center" style="min-height:150px;">
+          <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center">
+            <span data-img-status class="text-xs font-bold th-text-muted">🖼️ Loading picture…</span>
+            <button type="button" data-action="retry-image" data-img-retry class="hidden px-3 py-1.5 rounded-xl th-card border th-border text-xs font-extrabold th-text-main cursor-pointer">↻ Retry</button>
+          </div>
+          <img data-quiz-img src="${escapeHtml(url)}" alt="" decoding="async" draggable="false" referrerpolicy="no-referrer" class="relative block w-full max-h-[46vh] object-contain" />
+        </div>
+      `;
+    }
+
+    function renderImageCredit(c) {
+      if (!c) return "";
+      const parts = [];
+      if (c.text) parts.push(escapeHtml(c.text));
+      if (c.source === "tmdb") {
+        parts.push("Scene image: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.");
+      }
+      if (!parts.length) return "";
+      return `<p class="text-[10px] th-text-muted leading-relaxed">${parts.join(" · ")}</p>`;
+    }
+
+    function renderPlayerLockChipsInner(players) {
+      return (players || [])
+        .map(
+          (p) => `
+              <div class="px-2.5 py-1 rounded-full th-card border th-border flex items-center gap-1.5 text-[11px] font-bold">
+                <span>${p.locked ? "✅" : "⏳"}</span>
+                <span class="th-text-main">${escapeHtml(p.name)}</span>
+                <span class="th-text-gold tabular-nums">${Number(p.score || 0).toLocaleString()}</span>
+              </div>
+            `
+        )
+        .join("");
+    }
+
+    // A full redraw destroys the number input (and closes the phone keyboard). Remember what was last drawn so
+    // render() can tell when only the small player-status row needs refreshing.
+    let lastRenderKey = "";
+    function getRenderKey() {
+      const g = state.game;
+      return [state.mode, g.phase, g.qIndex, g.qType, g.hasLockedAnswer ? 1 : 0].join("|");
+    }
+
+    function shouldPatchInsteadOfRender() {
+      if (state.mode === "setup" || state.game.phase !== "question" || state.game.hasLockedAnswer) return false;
+      const active = document.activeElement;
+      if (!active || active.id !== "numberGuessInput") return false;
+      return lastRenderKey === getRenderKey();
+    }
+
+    function patchQuestionStatusDom() {
+      const chips = document.getElementById("playerLockChips");
+      if (chips) chips.innerHTML = renderPlayerLockChipsInner(state.game.players || []);
+      updateLiveTimerBarDom();
+    }
+
     function render() {
+      if (shouldPatchInsteadOfRender()) {
+        patchQuestionStatusDom();
+        updateAudioPanelDom();
+        return;
+      }
       renderCore();
+      lastRenderKey = getRenderKey();
       updateAudioPanelDom();
     }
 
@@ -6838,6 +7748,21 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       document.addEventListener("click", unlockAudio, true);
       document.addEventListener("touchend", unlockAudio, true);
       bindAudioEvents();
+
+      document.addEventListener(
+        "error",
+        (e) => {
+          const t = e.target;
+          if (!t || t.tagName !== "IMG" || !t.hasAttribute("data-quiz-img")) return;
+          const box = t.parentElement;
+          const status = box && box.querySelector("[data-img-status]");
+          const retry = box && box.querySelector("[data-img-retry]");
+          if (status) status.textContent = "⚠️ Picture didn't load";
+          if (retry) retry.classList.remove("hidden");
+          t.style.display = "none";
+        },
+        true
+      );
 
       document.addEventListener("click", (e) => {
         const target = e.target.closest("[data-action]");
@@ -6869,6 +7794,14 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             if (tid) {
               selectTheme(tid, true);
               closeThemePopover();
+            }
+            break;
+          }
+          case "set-text-size": {
+            const lvl = target.getAttribute("data-size");
+            if (lvl !== null) {
+              applyTextSize(lvl, true);
+              playTone(700, 0.05, "triangle", 0.04);
             }
             break;
           }
@@ -6931,6 +7864,51 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
           case "back-to-lobby":
             hostBackToLobby();
             break;
+          case "retry-image": {
+            const box = target.parentElement && target.parentElement.parentElement;
+            const img = box && box.querySelector("img[data-quiz-img]");
+            if (img) {
+              const base = String(state.game.image && state.game.image.url ? state.game.image.url : img.getAttribute("src") || "");
+              img.style.display = "";
+              img.src = base + (base.includes("?") ? "&" : "?") + "r=" + Date.now();
+              const status = box.querySelector("[data-img-status]");
+              if (status) status.textContent = "🖼️ Loading picture…";
+              target.classList.add("hidden");
+            }
+            break;
+          }
+          case "set-pic-kind": {
+            const kind = target.getAttribute("data-kind");
+            if (kind === "movie" || kind === "nature") {
+              state.picKind = kind;
+              syncAiStudioOptionButtons();
+              playTone(660, 0.04, "sine", 0.03);
+            }
+            break;
+          }
+          case "apply-pic-topic": {
+            const topic = target.getAttribute("data-topic");
+            const kind = target.getAttribute("data-kind");
+            const inp = byId("picVibeInput");
+            if (inp && topic) inp.value = topic;
+            if (kind === "movie" || kind === "nature") state.picKind = kind;
+            syncAiStudioOptionButtons();
+            playTone(720, 0.05, "triangle", 0.04);
+            break;
+          }
+          case "generate-picture-round":
+            handleGeneratePictureRound();
+            break;
+          case "test-picture-sources":
+            testPictureSources();
+            break;
+          case "forget-tmdb-key": {
+            persistTmdbKey("");
+            const inp = byId("tmdbKeyInput");
+            if (inp) inp.value = "";
+            setAiGenerationFeedback("info", "🗑️ TMDB key cleared from browser storage.", "picGenerationStatus");
+            break;
+          }
           case "next-from-reveal":
             hostAdvanceFromReveal();
             break;
@@ -7156,6 +8134,8 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
 
     document.addEventListener("DOMContentLoaded", () => {
       loadPersistedData();
+      loadSavedTextSize();
+      applyTextSize(state.textSize, false);
       applyTheme(state.themeId, false);
       const params = new URLSearchParams(window.location.search);
       const roomQuery = params.get("room");
