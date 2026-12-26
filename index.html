@@ -5110,6 +5110,21 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     }
 
     /* ---------- Wikipedia / Wikimedia Commons ---------- */
+    // Returns "" when the picture URL is usable, otherwise a short reason (host + first path parts, no names).
+    function wikiImageProblem(u, fromCommonsApi) {
+      if (!isSafeImageUrl(u)) {
+        try {
+          const x = new URL(String(u));
+          return `unsafe ${x.protocol}//${x.hostname}${x.pathname.split("/").slice(0, 3).join("/")}`.slice(0, 70);
+        } catch (e) {
+          return "unparseable url";
+        }
+      }
+      // Files that exist only on English Wikipedia are usually non-free, so skip them unless Commons itself served the file.
+      if (!fromCommonsApi && /\/wikipedia\/(en|simple)\//.test(String(u))) return "local non-free file";
+      return "";
+    }
+
     let wikiLastCall = 0;
     const picDiag = {};
     function diagNote(reason) {
@@ -5173,8 +5188,9 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
           diagNote("lead looks like drawing/map");
           continue;
         }
-        if (!isSafeImageUrl(thumb) || !thumb.includes("/wikipedia/commons/")) {
-          diagNote("lead not on Commons");
+        const leadProblem = wikiImageProblem(thumb, false);
+        if (leadProblem) {
+          diagNote("lead: " + leadProblem);
           continue;
         }
 
@@ -5272,8 +5288,9 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
           diagNote(via + ": too small/portrait");
           continue;
         }
-        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) {
-          diagNote(via + ": bad host");
+        const urlProblem = wikiImageProblem(inf.thumburl, true);
+        if (urlProblem) {
+          diagNote(via + ": " + urlProblem);
           continue;
         }
         good.push({ file, url: inf.thumburl });
@@ -5308,8 +5325,9 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
           diagNote("article images: too small/portrait");
           continue;
         }
-        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) {
-          diagNote("article images: bad host");
+        const artProblem = wikiImageProblem(inf.thumburl, false);
+        if (artProblem) {
+          diagNote("article images: " + artProblem);
           continue;
         }
         good.push({ file: String(pg.title).replace(/^File:/i, ""), url: inf.thumburl });
