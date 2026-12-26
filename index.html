@@ -2311,7 +2311,8 @@
         revealInfo: null,
         revealDuration: DEFAULT_REVEAL_SECONDS,
         revealCountdown: DEFAULT_REVEAL_SECONDS,
-        podiumLeaderboard: []
+        podiumLeaderboard: [],
+        roomMembers: []
       },
 
       hostEngine: {
@@ -2352,6 +2353,7 @@
         return (
           h === "image.tmdb.org" ||
           h === "upload.wikimedia.org" ||
+          h === "thumb.wikimedia.org" ||
           h === "inaturalist-open-data.s3.amazonaws.com" ||
           h === "static.inaturalist.org"
         );
@@ -5367,6 +5369,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     }
 
     /* ---------- iNaturalist (primary source for plants & animals) ---------- */
+    const INAT_LICENSES = ["cc0", "cc-by", "cc-by-nc", "cc-by-sa", "cc-by-nd", "cc-by-nc-sa", "cc-by-nc-nd"];
     let inatLastCall = 0;
     async function inatGet(path, params) {
       const wait = inatLastCall + 1100 - Date.now(); // stay well under iNaturalist's 60 requests/min
@@ -5394,37 +5397,60 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       if (!taxon) return null;
       if (taxon.extinct) return { extinct: true };
 
+      // Private, non-commercial use among friends: every Creative Commons licence is fine as long as the photo is shown unmodified with credit.
+      const okLicense = (c) => INAT_LICENSES.includes(String(c || "").toLowerCase());
+      const mkResult = (rawUrl, attribution) => {
+        const url = String(rawUrl).replace(/\/(square|small|medium|original)\./, "/large.");
+        if (!isSafeImageUrl(url)) return null;
+        const attr = String(attribution || "").replace(/\s+/g, " ").slice(0, 120);
+        return {
+          image: { url, credit: `Photo: ${attr || "iNaturalist contributor"} · via iNaturalist`, source: "inaturalist" },
+          via: "iNaturalist"
+        };
+      };
+
+      // 1) The taxon's curated "best" photo: chosen by iNaturalist curators to show the species clearly.
+      const dp = taxon.default_photo;
+      if (dp && dp.medium_url && okLicense(dp.license_code)) {
+        const r = mkResult(dp.medium_url, dp.attribution);
+        if (r) return r;
+      }
+
+      // 2) Otherwise well-liked (favourited), verified, high-resolution observation photos.
       const base = {
         taxon_id: String(taxon.id),
         quality_grade: "research",
+        identifications: "most_agree",
         photos: "true",
-        photo_license: "cc0,cc-by,cc-by-sa",
+        photo_license: INAT_LICENSES.join(","),
         order_by: "votes",
-        per_page: "12",
+        per_page: "30",
         license_display: "true"
       };
-      let obs = [];
-      for (const extra of [{ captive: "false" }, {}]) {
+      const pick = (obs, minWidth) =>
+        obs
+          .map((o) => o.photos && o.photos[0])
+          .filter((ph) => {
+            if (!ph || !ph.url || !/\.jpe?g$/i.test(String(ph.url).split("?")[0])) return false;
+            const dim = ph.original_dimensions;
+            return dim && dim.width >= minWidth && dim.width / Math.max(1, dim.height) <= 2.2;
+          })
+          .slice(0, 5);
+      for (const [extra, widths] of [
+        [{ popular: "true", captive: "false" }, [1600, 1000]],
+        [{ captive: "false" }, [1600, 1000, 700]]
+      ]) {
         const d = await inatGet("/observations", { ...base, ...extra });
-        obs = (Array.isArray(d.results) ? d.results : []).filter((o) => o.photos && o.photos.length && o.photos[0].url);
-        if (obs.length) break;
+        const obs = Array.isArray(d.results) ? d.results : [];
+        for (const w of widths) {
+          const cands = pick(obs, w);
+          if (cands.length) {
+            const ph = cands[Math.floor(Math.random() * cands.length)];
+            return mkResult(ph.url, ph.attribution);
+          }
+        }
       }
-      const usable = obs
-        .map((o) => ({ o, ph: o.photos[0] }))
-        .filter(({ ph }) => {
-          const dim = ph.original_dimensions;
-          return /\.(jpe?g)$/i.test(String(ph.url).split("?")[0]) && (!dim || dim.width >= 600);
-        })
-        .slice(0, 6);
-      if (!usable.length) return null;
-      const { ph } = usable[Math.floor(Math.random() * usable.length)];
-      const url = String(ph.url).replace("/square.", "/large.");
-      if (!isSafeImageUrl(url)) return null;
-      const attr = String(ph.attribution || "").replace(/\s+/g, " ").slice(0, 120);
-      return {
-        image: { url, credit: `Photo: ${attr || "iNaturalist contributor"} · via iNaturalist`, source: "inaturalist" },
-        via: "iNaturalist"
-      };
+      return null;
     }
 
     // iNaturalist first; Wikipedia only when iNaturalist has nothing or is unreachable.
@@ -5941,7 +5967,8 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         revealInfo: null,
         revealDuration: state.revealDuration,
         revealCountdown: state.revealDuration,
-        podiumLeaderboard: []
+        podiumLeaderboard: [],
+        roomMembers: []
       };
 
       if (startSoloImmediately) {
@@ -6100,6 +6127,16 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         revealDuration: state.revealDuration,
         revealCountdown: state.game.revealCountdown,
         podiumLeaderboard: state.game.phase === "podium" ? state.game.podiumLeaderboard : [],
+        roomMembers:
+          state.game.phase === "podium"
+            ? Object.values(state.hostEngine.roster).map((p) => ({
+                id: p.id,
+                name: p.name,
+                avatar: p.avatar,
+                isHost: !!p.isHost,
+                connected: !!p.connected
+              }))
+            : [],
         seriesTotals: state.seriesTotals,
         seriesMatchesPlayed: state.seriesMatchesPlayed,
         matchHistory: state.matchHistory.slice(0, 10)
@@ -6584,6 +6621,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         : state.revealDuration;
       state.game.revealCountdown = incoming.revealCountdown;
       state.game.podiumLeaderboard = incoming.podiumLeaderboard || [];
+      state.game.roomMembers = Array.isArray(incoming.roomMembers) ? incoming.roomMembers.slice(0, 40) : [];
       if (incoming.seriesTotals && typeof incoming.seriesTotals === "object") {
         state.seriesTotals = incoming.seriesTotals;
       }
@@ -7626,6 +7664,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       state.game.qIndex = 0;
       state.game.revealInfo = null;
       state.game.podiumLeaderboard = [];
+      state.game.roomMembers = [];
       state.game.options = [];
       state.game.numberSpec = null;
       state.game.orderingItems = [];
@@ -7637,6 +7676,34 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       playTone(560, 0.08, "sine", 0.05);
       broadcastSyncedGameState();
       render();
+    }
+
+    function renderRoomMembersPanel() {
+      const members = state.game.roomMembers || [];
+      if (!members.length) return "";
+      const here = members.filter((m) => m.connected).length;
+      const left = members.length - here;
+      const sorted = members.slice().sort((a, b) => Number(b.connected) - Number(a.connected) || Number(b.isHost) - Number(a.isHost));
+      return `
+        <div class="p-3.5 rounded-2xl th-inset border th-border space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black uppercase tracking-wider th-text-accent">👥 In the room</span>
+            <span class="text-[11px] font-bold th-text-muted">${here} here${left ? ` · ${left} left` : ""}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${sorted
+              .map(
+                (m) => `
+              <div class="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full th-card border th-border ${m.connected ? "" : "opacity-60"}">
+                ${renderAvatarSvg(m.avatar, "w-6 h-6")}
+                <span class="text-xs font-bold th-text-main truncate max-w-[110px]">${escapeHtml(m.name)}${m.isHost ? " 👑" : ""}</span>
+                <span class="text-[10px] font-extrabold ${m.connected ? "th-text-accent" : "th-text-muted"}">${m.connected ? "● here" : "○ left"}</span>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
     }
 
     function renderFinalPodiumScreen() {
@@ -7701,6 +7768,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
               .join("")}
           </div>
 
+          ${renderRoomMembersPanel()}
           ${
             getSeriesLeaderboardList().length > 0
               ? `<div class="p-3.5 rounded-2xl th-inset border border-amber-400/40 space-y-2">
