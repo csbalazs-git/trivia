@@ -11,6 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
+    .swipe-row { display:flex; flex-wrap:nowrap; gap:.375rem; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+      -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent); }
+    .swipe-row.at-end { -webkit-mask-image:none; mask-image:none; }
+    .swipe-row::-webkit-scrollbar { display:none; }
+    .swipe-row > button { flex:0 0 auto; white-space:nowrap; }
     :root {
       --bg-base: #06150f;
       --bg-mid: #091f16;
@@ -688,17 +693,47 @@
             </div>
           </div>
 
-          <!-- Quick Topic Preset Chips -->
-          <div class="space-y-1">
+          <!-- Quick Topic Preset Chips (pinned favourites + category tabs) -->
+          <div class="space-y-1.5">
             <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Quick Topics</span>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-action="apply-ai-topic" data-topic="General trivia for adults: history, science, geography, literature, art, world events, food & drink, pop culture & clever pub-quiz facts" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧠 General Adult Trivia</button>
-              <button type="button" data-action="apply-ai-topic" data-topic="Movies, TV shows, cinema classics, streaming hits & pop culture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🍿 Movies &amp; TV</button>
-              <button type="button" data-action="apply-ai-topic" data-topic="Hungary, Budapest landmarks, Hungarian pop culture, history & food" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungary &amp; Budapest</button>
-              <button type="button" data-action="apply-ai-topic" data-topic="2000s & 2010s music, indie rock, pop anthems & iconic albums" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎵 2000s Music</button>
-              <button type="button" data-action="apply-ai-topic" data-topic="Houseplants, monstera, botanical facts, gardening & nature" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌿 Houseplants</button>
-              <button type="button" data-action="apply-ai-topic" data-topic="World travel, Europe geography, capital cities & famous architecture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">✈️ Travel &amp; Geo</button>
               <button type="button" data-action="apply-ai-topic" data-topic="Surprise eclectic mix of science, pop culture, food, world records, animals & weird fun facts" class="px-2.5 py-1 rounded-full th-pill-gold border text-[10px] font-extrabold cursor-pointer">🎲 Surprise Mix</button>
+              <button type="button" data-action="apply-ai-topic" data-topic="General trivia for adults: history, science, geography, literature, art, world events, food & drink, pop culture & clever pub-quiz facts" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧠 General Adult</button>
+            </div>
+            <div class="grid grid-cols-5 gap-1 p-1 rounded-xl th-card border th-border">
+              <button type="button" data-action="set-topic-tab" data-tab="nostalgia" class="topic-tab-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-tab-active">Nostalgia</button>
+              <button type="button" data-action="set-topic-tab" data-tab="classics" class="topic-tab-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Classics</button>
+              <button type="button" data-action="set-topic-tab" data-tab="pop" class="topic-tab-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Pop &amp; Life</button>
+              <button type="button" data-action="set-topic-tab" data-tab="family" class="topic-tab-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Family</button>
+              <button type="button" data-action="set-topic-tab" data-tab="seasonal" class="topic-tab-btn py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer th-text-muted">Seasonal</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="Cartoons and kids' TV shows from the 1990s that people watched after school" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">📺 90s Cartoons</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="Growing up in Hungary in the 1990s and 2000s: TV shows, sweets, school life, ads, toys and the early internet" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧒 90s Hungary</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="1980s and 1990s pop music: Eurodance, Britpop, boy bands and one-hit wonders" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎤 Retro Pop</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="Video game history from Game Boy and PlayStation to Nintendo and mobile games" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎮 Gaming Eras</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="Technology and internet history: Nokia phones, MSN Messenger, Napster, the first iPhone" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">📱 Tech History</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="Early-2000s culture: fashion, trends, reality TV, teen movies and memes" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">💿 Y2K Culture</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="nostalgia" data-topic="2000s &amp; 2010s music, indie rock, pop anthems &amp; iconic albums" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎵 2000s Music</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="20th-century history: the world wars, the Cold War, 1989 and the Hungarian transition" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🕰️ 20th Century</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="Science and space exploration, from Apollo to Mars rovers, plus surprising discoveries" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🚀 Science &amp; Space</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="Cuisines of the world, cocktails, beer, wine regions and Hungarian wines" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🍷 Food &amp; Drink</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="Sport: Olympics, football World Cups, and famous Hungarian and international athletes" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">⚽ Sport Legends</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="World records, 'how many' facts and surprising statistics" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🔢 Records &amp; Numbers</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="Hungary, Budapest landmarks, Hungarian pop culture, history &amp; food" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🇭🇺 Hungary &amp; Budapest</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="classics" data-topic="World travel, Europe geography, capital cities &amp; famous architecture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🌍 Travel &amp; Geo</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="pop" data-topic="Streaming-era TV: Breaking Bad, Game of Thrones, Netflix and HBO hits" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">📺 Streaming TV</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="pop" data-topic="Movies, TV shows, cinema classics, streaming hits &amp; pop culture" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🍿 Movies &amp; TV</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="pop" data-topic="Bestselling books and fantasy sagas: Harry Potter, Tolkien and modern favourites" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">📚 Books &amp; Sagas</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="pop" data-topic="Famous brands, logos, slogans and the history of well-known companies" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🏷️ Brands &amp; Logos</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="pop" data-topic="Coffee culture, craft beer, street food and modern food trends" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">☕ Foodie Trends</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="family" data-topic="Family life and parenting: kids' classics, school, and relatable everyday humour" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">👨‍👩‍👧 Family Life</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="family" data-topic="Work and office life: famous companies, inventions and workplace trivia" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">💼 Office Life</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="family" data-topic="Weird, surprising 'did you know?' facts that are short and shareable" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🤯 Weird Facts</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="family" data-topic="Houseplants, monstera, botanical facts, gardening &amp; nature" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🌿 Houseplants</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="seasonal" data-topic="Christmas and winter traditions, films, music, food and customs around the world" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🎄 Christmas</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="seasonal" data-topic="Hungarian traditions, holidays, folk customs and seasonal foods" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">🇭🇺 HU Traditions</button>
+              <button type="button" data-action="apply-ai-topic" data-tab="seasonal" data-topic="Popular European city-break destinations, airports, travel tips and famous sights" class="px-2.5 py-1 rounded-full th-inset border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer hidden">✈️ City Breaks</button>
             </div>
           </div>
 
@@ -829,7 +864,7 @@
         <div class="p-3 rounded-2xl th-inset border space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-[10px] font-extrabold uppercase tracking-wider th-text-gold">
-              🖼️ Picture Round · Movies &amp; Nature
+              🖼️ Picture Round · Movies, Nature &amp; Cities
             </span>
             <button
               type="button"
@@ -840,27 +875,51 @@
             </button>
           </div>
           <p class="text-[10px] th-text-muted leading-relaxed">
-            Gemini suggests real films or living species, your browser finds a matching picture (TMDB scene images, or real iNaturalist photos with Wikipedia as backup) and players guess from the image. Uses the Gemini key, model, language, difficulty, series name &amp; append settings above.
+            Gemini suggests real films, living species or cities; your browser finds a matching picture (TMDB scene images, iNaturalist photos, or landmark &amp; skyline photos from Wikipedia/Commons) and players guess from the image. Uses the Gemini key, model, language, difficulty, series name &amp; append settings above.
           </p>
 
           <div class="space-y-1">
             <span class="block text-[10px] font-extrabold uppercase tracking-wider th-text-muted">Picture type</span>
-            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl th-card border th-border">
-              <button type="button" data-action="set-pic-kind" data-kind="movie" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-tab-active">🎬 Movie scenes</button>
-              <button type="button" data-action="set-pic-kind" data-kind="nature" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-text-muted">🌿 Plants &amp; animals</button>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl th-card border th-border">
+              <button type="button" data-action="set-pic-kind" data-kind="movie" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-tab-active">🎬 Movies</button>
+              <button type="button" data-action="set-pic-kind" data-kind="nature" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-text-muted">🌿 Nature</button>
+              <button type="button" data-action="set-pic-kind" data-kind="city" class="pic-kind-btn py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer th-text-muted">🏙️ Cities</button>
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Iconic 1990s blockbusters and crowd-pleasers" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎬 90s hits</button>
-            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Sci-fi and fantasy films with a distinctive look" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🚀 Sci-fi &amp; fantasy</button>
-            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Animated feature films loved by adults and kids" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧸 Animated</button>
-            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Famous Hungarian films and international films set in Hungary" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungarian</button>
+          <div id="picChipRow" class="swipe-row">
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Family-favourite 1980s film classics that people watched on VHS as kids" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎬 80s Classics</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="1990s action films and thrillers" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">💥 90s Action</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="2000s comedies and romantic comedies that people still quote" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">😂 2000s Comedies</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Disney and Pixar animated feature films" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🏰 Disney &amp; Pixar</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Epic film sagas: Lord of the Rings, Harry Potter, Star Wars and The Matrix" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧙 Epic Sagas</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Superhero blockbusters from 2008 onwards, Marvel, DC and Nolan's Batman" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🦸 Superheroes</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Cult classic films by Tarantino, the Coen brothers and David Fincher" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎞️ Cult Classics</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Christmas and winter holiday films" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎄 Christmas Films</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="movie" data-topic="Famous Hungarian films and international films set in Hungary" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇭🇺 Hungarian Films</button>
             <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Popular houseplants" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🪴 Houseplants</button>
             <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Garden and wild flowers of Europe" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌸 Flowers</button>
-            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Wild animals of the world" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐾 Wild animals</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Wild animals of the world" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐾 Wild Animals</button>
             <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Birds of Europe" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐦 Birds</button>
             <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Trees of Europe and well-known ornamental trees" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌳 Trees</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Sea creatures: sharks, rays, jellyfish and coral reef fish" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐠 Sea Life</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Big cats and wild predators" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐯 Big Cats</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Fruits, exotic fruits, garden vegetables and herbs (photos of the edible item)" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🍓 Fruit &amp; Veg</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Common mushrooms of Europe (just for fun, not for foraging)" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🍄 Mushrooms</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Cacti and succulents" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌵 Succulents</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Look-alike animals people confuse: crocodile or alligator, hare or rabbit, frog or toad and similar pairs" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐸 Look-alikes</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Popular dog breeds" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐕 Dog Breeds</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="nature" data-topic="Popular cat breeds" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🐈 Cat Breeds</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Capital cities of Europe" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🇪🇺 EU Capitals</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="World-famous cities and their landmarks, from every continent" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌍 World Cities</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Popular European weekend city-break destinations such as Prague, Vienna, Barcelona and Lisbon" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">✈️ City Breaks</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Cities that hosted the Olympics, the Eurovision Song Contest or a football World Cup" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🏅 Host Cities</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Cities famous for their Christmas markets" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🎄 Christmas Markets</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Major cities of the United States and their landmarks" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🗽 US Cities</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Big cities of Asia: Tokyo, Seoul, Bangkok, Singapore and others" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🏯 Asian Cities</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Hungarian cities and towns such as Eger, Pécs, Szeged, Debrecen and Balaton towns, with their landmarks" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🏰 Hungarian Towns</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Cities known for famous bridges, castles and UNESCO World Heritage sites (the answer is the city)" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🌉 Castles &amp; Bridges</button>
+            <button type="button" data-action="apply-pic-topic" data-kind="city" data-topic="Mid-size European cities that tourists often confuse with each other" class="px-2.5 py-1 rounded-full th-card border th-border text-[10px] font-bold th-text-muted hover:text-white cursor-pointer">🧭 Lookalikes</button>
           </div>
 
           <div class="flex items-center justify-between gap-2">
@@ -883,7 +942,7 @@
             rows="3"
             placeholder="e.g. 90s action movies, or houseplants that are easy to mix up..."
             class="w-full px-3.5 py-3 rounded-2xl th-card border-2 border-emerald-400/40 focus:border-amber-400 focus:outline-none text-sm font-semibold th-text-main leading-relaxed"
-          >Iconic 1990s blockbusters and crowd-pleasers</textarea>
+          >Family-favourite 1980s film classics that people watched on VHS as kids</textarea>
 
           <div id="tmdbKeyBlock" class="space-y-1">
             <div class="flex items-center justify-between gap-2">
@@ -2209,6 +2268,7 @@
       aiLanguage: "English",
       aiDifficulty: "Medium",
       aiAskMode: "mixed",
+      topicTab: "nostalgia",
       picKind: "movie",
       preparingMatch: false,
       lastMatchDeckKey: "",
@@ -2315,7 +2375,7 @@
       if (!isSafeImageUrl(imgUrl)) return null;
 
       let kind = String(item.kind || "").trim().toLowerCase();
-      if (!["movie", "nature"].includes(kind)) {
+      if (!["movie", "nature", "city"].includes(kind)) {
         kind = rawImg && rawImg.source === "tmdb" ? "movie" : "nature";
       }
 
@@ -2352,10 +2412,10 @@
       return {
         type: "image_guess",
         kind,
-        category: String(item.category || (kind === "movie" ? "Movies · Scene" : "Nature · Photo")).trim(),
+        category: String(item.category || (kind === "movie" ? "Movies · Scene" : kind === "city" ? "Geography · City" : "Nature · Photo")).trim(),
         question:
           String(item.question || "").trim() ||
-          (kind === "movie" ? "Which movie is this scene from?" : "Which plant or animal is this?"),
+          (kind === "movie" ? "Which movie is this scene from?" : kind === "city" ? "Which city is this?" : "Which plant or animal is this?"),
         options: opts,
         correct: cIdx,
         image: {
@@ -3219,7 +3279,7 @@
           q.type === "song_guess"
             ? `🎵 ${q.title} — ${q.artist}`
             : q.type === "image_guess"
-            ? `${q.kind === "movie" ? "🎬" : "🌿"} ${Array.isArray(q.options) ? q.options[q.correct] || "" : ""}`
+            ? `${q.kind === "movie" ? "🎬" : q.kind === "city" ? "🏙️" : "🌿"} ${Array.isArray(q.options) ? q.options[q.correct] || "" : ""}`
             : String(q.question || "").slice(0, 90)
       };
     }
@@ -3403,6 +3463,22 @@
         btn.classList.toggle("th-tab-active", active);
         btn.classList.toggle("th-text-muted", !active);
       });
+      document.querySelectorAll('[data-action="apply-pic-topic"]').forEach((btn) => {
+        btn.classList.toggle("hidden", btn.getAttribute("data-kind") !== state.picKind);
+      });
+      document.querySelectorAll(".topic-tab-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-tab") === state.topicTab;
+        btn.classList.toggle("th-tab-active", active);
+        btn.classList.toggle("th-text-muted", !active);
+      });
+      document.querySelectorAll('[data-action="apply-ai-topic"][data-tab]').forEach((btn) => {
+        btn.classList.toggle("hidden", btn.getAttribute("data-tab") !== state.topicTab);
+      });
+      const picRow = document.getElementById("picChipRow");
+      if (picRow) {
+        picRow.scrollLeft = 0;
+        picRow.classList.toggle("at-end", picRow.scrollWidth - picRow.clientWidth < 4);
+      }
       const tmdbBlock = document.getElementById("tmdbKeyBlock");
       if (tmdbBlock) tmdbBlock.classList.toggle("hidden", state.picKind !== "movie");
     }
@@ -5034,8 +5110,8 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     }
 
     /* ---------- Wikipedia / Wikimedia Commons ---------- */
-    async function wikiApi(params) {
-      const url = new URL("https://en.wikipedia.org/w/api.php");
+    async function wikiApi(params, host = "en.wikipedia.org") {
+      const url = new URL("https://" + host + "/w/api.php");
       Object.entries({ format: "json", formatversion: "2", origin: "*", ...params }).forEach(([k, v]) =>
         url.searchParams.set(k, String(v))
       );
@@ -5051,7 +5127,9 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     const BAD_PHOTO_NAME = /(illustration|drawing|painting|sketch|engraving|lithograph|plate|print|skeleton|skull|fossil|museum|specimen|taxiderm|diagram|map|range|distribution|logo|icon|symbol|flag|statue|stamp|coin|cartoon|clipart|\bsvg\b)/i;
 
     // Wikipedia fallback: article lead photo, only real JPEG/WebP photos of living species.
-    async function findWikipediaPhoto(scientificName, englishName) {
+    const LIGHT_BAD_PHOTO_NAME = /(illustration|drawing|painting|sketch|engraving|lithograph|diagram|\bmap\b|\bplan\b|logo|icon|symbol|flag|coat[ _]of[ _]arms|stamp|coin|cartoon|clipart|poster|\bsvg\b)/i;
+
+    async function findWikipediaPhoto(scientificName, englishName, lenient = false) {
       const titles = [scientificName, englishName].map((t) => String(t || "").trim()).filter(Boolean);
       for (const t of titles) {
         const d = await wikiApi({
@@ -5066,10 +5144,10 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         });
         const p = d && d.query && d.query.pages && d.query.pages[0];
         if (!p || p.missing || (p.pageprops && "disambiguation" in p.pageprops)) continue;
-        if ((p.categories || []).some((c) => /extinct/i.test(String(c.title || "")))) continue;
+        if (!lenient && (p.categories || []).some((c) => /extinct/i.test(String(c.title || "")))) continue;
         const file = p.pageimage;
         const thumb = p.thumbnail && p.thumbnail.source;
-        if (!file || !thumb || !/\.(jpe?g|webp)$/i.test(file) || BAD_PHOTO_NAME.test(file)) continue;
+        if (!file || !thumb || !/\.(jpe?g|webp)$/i.test(file) || (lenient ? LIGHT_BAD_PHOTO_NAME : BAD_PHOTO_NAME).test(file)) continue;
         if (!isSafeImageUrl(thumb) || !thumb.includes("/wikipedia/commons/")) continue;
 
         let credit = "Photo: Wikimedia Commons";
@@ -5083,7 +5161,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             cllimit: "100"
           });
           const pg = m && m.query && m.query.pages && m.query.pages[0];
-          if (pg && (pg.categories || []).some((c) => /(illustration|drawing|painting|skeleton|fossil|museum|taxiderm|diagram|engraving|lithograph|extinct)/i.test(String(c.title || "")))) continue;
+          if (pg && (pg.categories || []).some((c) => (lenient ? /(illustration|drawing|painting|diagram|engraving|lithograph)/i : /(illustration|drawing|painting|skeleton|fossil|museum|taxiderm|diagram|engraving|lithograph|extinct)/i).test(String(c.title || "")))) continue;
           const info = pg && pg.imageinfo;
           const meta = info && info[0] && info[0].extmetadata;
           if (meta) {
@@ -5095,6 +5173,82 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         return { image: { url: thumb, credit, source: "wikipedia" }, via: "Wikipedia" };
       }
       return null;
+    }
+
+    /* ---------- Cities: landmark photo (Wikipedia) first, skyline photo (Commons) as backup ---------- */
+    async function commonsCreditFor(file) {
+      let credit = "Photo: Wikimedia Commons";
+      try {
+        const m = await wikiApi({
+          action: "query",
+          titles: "File:" + file,
+          prop: "imageinfo",
+          iiprop: "extmetadata",
+          iiextmetadatafilter: "Artist|LicenseShortName"
+        });
+        const info = m && m.query && m.query.pages && m.query.pages[0] && m.query.pages[0].imageinfo;
+        const meta = info && info[0] && info[0].extmetadata;
+        if (meta) {
+          const artist = stripHtmlText(meta.Artist && meta.Artist.value).slice(0, 60);
+          const lic = stripHtmlText(meta.LicenseShortName && meta.LicenseShortName.value).slice(0, 30);
+          credit = `Photo: ${artist || "Wikimedia Commons contributor"}${lic ? " · " + lic : ""} · via Wikimedia Commons`;
+        }
+      } catch (e) {}
+      return credit;
+    }
+
+    async function findSkylinePhoto(city) {
+      const d = await wikiApi(
+        {
+          action: "query",
+          generator: "search",
+          gsrsearch: `${city} skyline filetype:bitmap`,
+          gsrnamespace: "6",
+          gsrlimit: "20",
+          prop: "imageinfo",
+          iiprop: "url|size",
+          iiurlwidth: "960"
+        },
+        "commons.wikimedia.org"
+      );
+      const want = normMatch(city);
+      const pages = ((d && d.query && d.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
+      const good = [];
+      for (const pg of pages) {
+        const file = String(pg.title || "").replace(/^File:/i, "");
+        const inf = pg.imageinfo && pg.imageinfo[0];
+        if (!inf || !inf.thumburl) continue;
+        const n = normMatch(file);
+        if (!/\.jpe?g$/i.test(file) || !n.includes(want) || !/(skyline|panorama|cityscape|view of)/.test(n)) continue;
+        if (LIGHT_BAD_PHOTO_NAME.test(file)) continue;
+        if (inf.width < 1600 || inf.width / Math.max(1, inf.height) < 1.3) continue;
+        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) continue;
+        good.push({ file, url: inf.thumburl });
+        if (good.length >= 4) break;
+      }
+      if (!good.length) return null;
+      const pick = good[Math.floor(Math.random() * good.length)];
+      return {
+        image: { url: pick.url, credit: await commonsCreditFor(pick.file), source: "wikipedia" },
+        via: "Commons skyline"
+      };
+    }
+
+    async function findCityPhoto(landmarkArticle, city) {
+      let err = null;
+      if (landmarkArticle) {
+        try {
+          const r = await findWikipediaPhoto(landmarkArticle, "", true);
+          if (r) return { ...r, via: "Wikipedia landmark" };
+        } catch (e) {
+          err = e;
+        }
+      }
+      try {
+        return await findSkylinePhoto(city);
+      } catch (e) {
+        throw err || e;
+      }
     }
 
     /* ---------- iNaturalist (primary source for plants & animals) ---------- */
@@ -5119,10 +5273,7 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         const d = await inatGet("/taxa", { q, rank: "species", is_active: "true", per_page: "5", locale: "en" });
         const hits = Array.isArray(d.results) ? d.results : [];
         const want = normMatch(q);
-        taxon =
-          hits.find((x) => normMatch(x.name) === want || normMatch(x.preferred_common_name) === want) ||
-          (q === scientificName ? null : hits[0]) ||
-          null;
+        taxon = hits.find((x) => normMatch(x.name) === want || normMatch(x.preferred_common_name) === want) || null;
         if (taxon) break;
       }
       if (!taxon) return null;
@@ -5253,7 +5404,10 @@ Create ${count} ${difficulty}-difficulty items. Theme: ${vibe}.
 ${langRule}
 
 Rules:
-- Only REAL, currently LIVING (not extinct) species that are commonly photographed in nature, with their own English Wikipedia article. Never invent species or use extinct, prehistoric or fictional ones.
+- Only REAL, currently LIVING (not extinct) species, breeds or edible items with their own English Wikipedia article. Never invent anything or use extinct, prehistoric or fictional ones.
+- Normally "scientificName" is the exact binomial and "wikipediaOnly" is false (the photo then comes from wild-organism observations).
+- For domestic dog or cat BREEDS, and for FRUITS, VEGETABLES and HERBS where the photo should show the edible item itself, set "wikipediaOnly" to true and set "englishName" to the EXACT English Wikipedia article title (e.g. "Golden Retriever", "Maine Coon", "Dragonfruit"); "scientificName" may be empty then.
+- If the item is a mushroom or other possibly poisonous organism, its "note" must say that it is not safe to identify for eating from a photo.
 - "scientificName" = the exact binomial name (e.g. "Monstera deliciosa"), "englishName" = the common English name, "kind" = "plant" or "animal".
 - "label" = the correct answer as shown to players (the common name, not the Latin name).
 - "distractors" = exactly 3 OTHER real species' common names in the same language as "label", of a similar look or the same group (same family / similar shape), so they are plausible but definitely different species.
@@ -5267,8 +5421,40 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
     "scientificName": "Monstera deliciosa",
     "englishName": "Swiss cheese plant",
     "kind": "plant",
+    "wikipediaOnly": false,
     "label": "Swiss cheese plant",
     "distractors": ["Rubber plant", "Fiddle-leaf fig", "Philodendron"],
+    "note": "Short fun fact."
+  }
+]`;
+    }
+
+    function buildCityPrompt({ count, vibe, language, difficulty, excludeLabels }) {
+      const langRule =
+        language === "Hungarian"
+          ? 'Write "label", "distractors" and "note" in Hungarian, using Hungarian city and country names (e.g. "Bécs, Ausztria"). Keep "cityEnglish" and "landmarkArticle" in English.'
+          : 'Write "label", "distractors" and "note" in English.';
+      return `You are writing "Which city is this?" questions for a multiplayer trivia game. Players will see one photograph of a landmark (taken from its English Wikipedia article) and must pick the city it is in.
+
+Create ${count} ${difficulty}-difficulty items. Theme: ${vibe}.
+${langRule}
+
+Rules:
+- Only REAL cities and REAL landmarks that have their own English Wikipedia article with a photo. Never invent places.
+- "landmarkArticle" = the exact English Wikipedia article title of ONE landmark, building, bridge, square or other recognisable sight located in that city. It must NOT have the city's name as its only content (no "Skyline of X"). The photo must plausibly show the landmark from the outside.
+- "cityEnglish" = the English name of the city only, "label" = "City, Country" as shown to players.
+- Difficulty guide: Easy = world-famous landmarks anyone knows. Medium = well-known sights of well-known cities. Spicy / Hard = lesser-known landmarks, mid-size cities, look-alike cities.
+- "distractors" = exactly 3 OTHER real cities written exactly like "label" (City, Country), from a similar region, size or style, so they are plausible but clearly different cities. Never the same city as the answer.
+- "note" = one short fun fact about the landmark or city, shown after the reveal (it may name them).
+- All cities must be different from each other.${buildPictureExclusion(excludeLabels)}
+
+Output ONLY a valid JSON array with no extra text, exactly in this shape:
+[
+  {
+    "cityEnglish": "Lisbon",
+    "landmarkArticle": "Belém Tower",
+    "label": "Lisbon, Portugal",
+    "distractors": ["Porto, Portugal", "Seville, Spain", "Valencia, Spain"],
     "note": "Short fun fact."
   }
 ]`;
@@ -5291,7 +5477,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       if (state.isGeneratingAi) return;
       const statusId = "picGenerationStatus";
       const feedback = (kind, msg) => setAiGenerationFeedback(kind, msg, statusId);
-      const kind = state.picKind === "nature" ? "nature" : "movie";
+      const kind = state.picKind === "nature" ? "nature" : state.picKind === "city" ? "city" : "movie";
 
       const keyInp = byId("geminiApiKeyInput");
       const modeSel = byId("geminiStorageModeSelect");
@@ -5305,7 +5491,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
 
       const apiKey = (keyInp ? keyInp.value : getStoredGeminiApiKey()).trim();
       const model = modelSel ? modelSel.value : state.geminiModel;
-      const vibe = (vibeInp ? vibeInp.value : "").trim() || (kind === "movie" ? "Famous films" : "Well-known plants and animals");
+      const vibe = (vibeInp ? vibeInp.value : "").trim() || (kind === "movie" ? "Famous films" : kind === "city" ? "Famous cities" : "Well-known plants and animals");
       const desired = Math.floor(Number(countInp ? countInp.value : 6));
       const customSeriesName = (seriesNameInp ? seriesNameInp.value : "").trim();
       const shouldAppend = !!(appendToggle && appendToggle.checked);
@@ -5338,7 +5524,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       }
 
       try {
-        const labelPrefix = kind === "movie" ? "🎬" : "🌿";
+        const labelPrefix = kind === "movie" ? "🎬" : kind === "city" ? "🏙️" : "🌿";
         const excludeLabels = [
           ...state.seenHistory.map((h) => h.label).filter((l) => l && l.startsWith(labelPrefix)),
           ...state.activeDeck.questions
@@ -5354,7 +5540,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         let netFails = 0;
         let lastStatus = "";
         const usedSources = new Set();
-        const sourceName = kind === "movie" ? "TMDB" : "iNaturalist/Wikipedia";
+        const sourceName = kind === "movie" ? "TMDB" : kind === "city" ? "Wikipedia/Commons" : "iNaturalist/Wikipedia";
 
         while (accepted.length < desired && attempts < 3) {
           attempts++;
@@ -5366,7 +5552,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
           const batch = await geminiJsonArray({
             apiKey,
             model,
-            prompt: kind === "movie" ? buildMoviePrompt(promptArgs) : buildNaturePrompt(promptArgs)
+            prompt: kind === "movie" ? buildMoviePrompt(promptArgs) : kind === "city" ? buildCityPrompt(promptArgs) : buildNaturePrompt(promptArgs)
           });
 
           for (let i = 0; i < batch.length && accepted.length < desired; i++) {
@@ -5380,12 +5566,24 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
               if (!title) continue;
               answerLabel = String(raw.label || "").trim() || (Number.isFinite(year) ? `${title} (${year})` : title);
               lookup = () => findMovieScene(tmdbKey, title, Number.isFinite(year) ? year : 0);
+            } else if (kind === "city") {
+              const cityEn = String(raw.cityEnglish || raw.city || "").trim();
+              const landmark = String(raw.landmarkArticle || raw.landmark || "").trim();
+              if (!cityEn) continue;
+              answerLabel = String(raw.label || "").trim() || [raw.city || cityEn, raw.country].filter(Boolean).join(", ");
+              lookup = () => findCityPhoto(landmark, cityEn);
             } else {
               const sci = String(raw.scientificName || "").trim();
               const eng = String(raw.englishName || "").trim();
               if (!sci && !eng) continue;
               answerLabel = String(raw.label || "").trim() || eng || sci;
-              lookup = () => findNaturePhoto(sci, eng);
+              const wikiOnly = raw.wikipediaOnly === true || raw.breed === true;
+              lookup = wikiOnly
+                ? async () => {
+                    const r = await findWikipediaPhoto(eng || sci, sci && eng ? sci : "", true);
+                    return r ? { ...r, via: "Wikipedia" } : null;
+                  }
+                : () => findNaturePhoto(sci, eng);
             }
 
             if (isDuplicateQuestion({ type: "image_guess", kind, options: [answerLabel], correct: 0 }, accepted)) continue;
@@ -5430,7 +5628,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
               {
                 type: "image_guess",
                 kind,
-                category: kind === "movie" ? "Movies · Scene" : raw.kind === "animal" ? "Nature · Animal" : "Nature · Plant",
+                category: kind === "movie" ? "Movies · Scene" : kind === "city" ? "Geography · City" : raw.kind === "animal" ? "Nature · Animal" : "Nature · Plant",
                 answer: answerLabel,
                 distractors: distractors.slice(0, 3),
                 image: media.image,
@@ -5501,6 +5699,17 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       } catch (e) {
         anyError = true;
         lines.push("❌ Wikipedia: " + (e && e.message ? e.message : "failed"));
+      }
+
+      feedback("loading", lines.join(" · ") + " · ⏳ Checking city photos...");
+      try {
+        const m = await findCityPhoto("Belém Tower", "Lisbon");
+        if (!m) throw new Error("answered, but no usable photo found");
+        await preloadImage(m.image.url);
+        lines.push("✅ City photos: OK");
+      } catch (e) {
+        anyError = true;
+        lines.push("❌ City photos: " + (e && e.message ? e.message : "failed"));
       }
 
       const tmdbInp = byId("tmdbKeyInput");
@@ -7859,6 +8068,17 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       bindAudioEvents();
 
       document.addEventListener(
+        "scroll",
+        (e) => {
+          const el = e.target;
+          if (el && el.classList && el.classList.contains("swipe-row")) {
+            el.classList.toggle("at-end", el.scrollLeft + el.clientWidth >= el.scrollWidth - 6);
+          }
+        },
+        true
+      );
+
+      document.addEventListener(
         "error",
         (e) => {
           const t = e.target;
@@ -7988,8 +8208,15 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
           }
           case "set-pic-kind": {
             const kind = target.getAttribute("data-kind");
-            if (kind === "movie" || kind === "nature") {
+            if (kind === "movie" || kind === "nature" || kind === "city") {
               state.picKind = kind;
+              // If the box still holds an untouched preset (or is empty), swap in the first preset of the new type.
+              const box = byId("picVibeInput");
+              const presets = Array.from(document.querySelectorAll('[data-action="apply-pic-topic"]'));
+              if (box && (!box.value.trim() || presets.some((b) => b.getAttribute("data-topic") === box.value.trim()))) {
+                const first = presets.find((b) => b.getAttribute("data-kind") === kind);
+                if (first) box.value = first.getAttribute("data-topic");
+              }
               syncAiStudioOptionButtons();
               playTone(660, 0.04, "sine", 0.03);
             }
@@ -8000,7 +8227,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
             const kind = target.getAttribute("data-kind");
             const inp = byId("picVibeInput");
             if (inp && topic) inp.value = topic;
-            if (kind === "movie" || kind === "nature") state.picKind = kind;
+            if (kind === "movie" || kind === "nature" || kind === "city") state.picKind = kind;
             syncAiStudioOptionButtons();
             playTone(720, 0.05, "triangle", 0.04);
             break;
@@ -8039,6 +8266,15 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
               state.aiDifficulty = diff;
               syncAiStudioOptionButtons();
               playTone(680, 0.04, "sine", 0.03);
+            }
+            break;
+          }
+          case "set-topic-tab": {
+            const tab = target.getAttribute("data-tab");
+            if (tab) {
+              state.topicTab = tab;
+              syncAiStudioOptionButtons();
+              playTone(660, 0.04, "sine", 0.03);
             }
             break;
           }
