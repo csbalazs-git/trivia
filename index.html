@@ -840,7 +840,7 @@
             </button>
           </div>
           <p class="text-[10px] th-text-muted leading-relaxed">
-            Gemini suggests real films or species, your browser finds a matching picture (TMDB scene images or Wikipedia photos) and players guess from the image. Uses the Gemini key, model, language, difficulty, series name &amp; append settings above.
+            Gemini suggests real films or living species, your browser finds a matching picture (TMDB scene images, or real iNaturalist photos with Wikipedia as backup) and players guess from the image. Uses the Gemini key, model, language, difficulty, series name &amp; append settings above.
           </p>
 
           <div class="space-y-1">
@@ -2289,7 +2289,12 @@
         const url = new URL(String(u));
         if (url.protocol !== "https:") return false;
         const h = url.hostname.toLowerCase();
-        return h === "image.tmdb.org" || h === "upload.wikimedia.org";
+        return (
+          h === "image.tmdb.org" ||
+          h === "upload.wikimedia.org" ||
+          h === "inaturalist-open-data.s3.amazonaws.com" ||
+          h === "static.inaturalist.org"
+        );
       } catch (e) {
         return false;
       }
@@ -5043,66 +5048,43 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       return String(html || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
     }
 
-    // Returns a free-licensed photo for the species, or null. Throws only when Wikipedia is unreachable.
-    async function findNaturePhoto(scientificName, englishName) {
+    const BAD_PHOTO_NAME = /(illustration|drawing|painting|sketch|engraving|lithograph|plate|print|skeleton|skull|fossil|museum|specimen|taxiderm|diagram|map|range|distribution|logo|icon|symbol|flag|statue|stamp|coin|cartoon|clipart|\bsvg\b)/i;
+
+    // Wikipedia fallback: article lead photo, only real JPEG/WebP photos of living species.
+    async function findWikipediaPhoto(scientificName, englishName) {
       const titles = [scientificName, englishName].map((t) => String(t || "").trim()).filter(Boolean);
       for (const t of titles) {
         const d = await wikiApi({
           action: "query",
           redirects: "1",
           titles: t,
-          prop: "pageimages|pageprops",
+          prop: "pageimages|pageprops|categories",
           piprop: "thumbnail|name",
           pithumbsize: "960",
-          ppprop: "disambiguation"
+          ppprop: "disambiguation",
+          cllimit: "100"
         });
         const p = d && d.query && d.query.pages && d.query.pages[0];
         if (!p || p.missing || (p.pageprops && "disambiguation" in p.pageprops)) continue;
-        let file = p.pageimage;
-        let thumb = p.thumbnail && p.thumbnail.source;
-        const okThumb = (f, u) =>
-          f && u && /\.(jpe?g|png|webp)$/i.test(f) && isSafeImageUrl(u) && u.includes("/wikipedia/commons/");
-        if (!okThumb(file, thumb)) {
-          // Lead image unusable (e.g. non-free, SVG map): look through the other images of the article.
-          file = "";
-          thumb = "";
-          const li = await wikiApi({ action: "query", redirects: "1", titles: t, prop: "images", imlimit: "30" });
-          const lp = li && li.query && li.query.pages && li.query.pages[0];
-          const cands = ((lp && lp.images) || [])
-            .map((x) => String(x.title || ""))
-            .filter((n) => /\.(jpe?g|png)$/i.test(n) && !/(icon|logo|map|range|distribution|symbol|flag|commons-logo|question|status|wikispecies|edit-clear|ambox)/i.test(n))
-            .slice(0, 8);
-          if (cands.length) {
-            const ii = await wikiApi({
-              action: "query",
-              titles: cands.join("|"),
-              prop: "imageinfo",
-              iiprop: "url|size",
-              iiurlwidth: "960"
-            });
-            const pgs = (ii && ii.query && ii.query.pages) || [];
-            for (const pg of pgs) {
-              const inf = pg.imageinfo && pg.imageinfo[0];
-              if (inf && inf.thumburl && inf.width >= 500 && okThumb(pg.title, inf.thumburl)) {
-                file = String(pg.title).replace(/^File:/i, "");
-                thumb = inf.thumburl;
-                break;
-              }
-            }
-          }
-          if (!file) continue;
-        }
+        if ((p.categories || []).some((c) => /extinct/i.test(String(c.title || "")))) continue;
+        const file = p.pageimage;
+        const thumb = p.thumbnail && p.thumbnail.source;
+        if (!file || !thumb || !/\.(jpe?g|webp)$/i.test(file) || BAD_PHOTO_NAME.test(file)) continue;
+        if (!isSafeImageUrl(thumb) || !thumb.includes("/wikipedia/commons/")) continue;
 
         let credit = "Photo: Wikimedia Commons";
         try {
           const m = await wikiApi({
             action: "query",
             titles: "File:" + file,
-            prop: "imageinfo",
+            prop: "imageinfo|categories",
             iiprop: "extmetadata",
-            iiextmetadatafilter: "Artist|LicenseShortName"
+            iiextmetadatafilter: "Artist|LicenseShortName",
+            cllimit: "100"
           });
-          const info = m && m.query && m.query.pages && m.query.pages[0] && m.query.pages[0].imageinfo;
+          const pg = m && m.query && m.query.pages && m.query.pages[0];
+          if (pg && (pg.categories || []).some((c) => /(illustration|drawing|painting|skeleton|fossil|museum|taxiderm|diagram|engraving|lithograph|extinct)/i.test(String(c.title || "")))) continue;
+          const info = pg && pg.imageinfo;
           const meta = info && info[0] && info[0].extmetadata;
           if (meta) {
             const artist = stripHtmlText(meta.Artist && meta.Artist.value).slice(0, 60);
@@ -5110,9 +5092,90 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
             credit = `Photo: ${artist || "Wikimedia Commons contributor"}${lic ? " · " + lic : ""} · via Wikipedia`;
           }
         } catch (e) {}
-        return { image: { url: thumb, credit, source: "wikipedia" } };
+        return { image: { url: thumb, credit, source: "wikipedia" }, via: "Wikipedia" };
       }
       return null;
+    }
+
+    /* ---------- iNaturalist (primary source for plants & animals) ---------- */
+    let inatLastCall = 0;
+    async function inatGet(path, params) {
+      const wait = inatLastCall + 1100 - Date.now(); // stay well under iNaturalist's 60 requests/min
+      if (wait > 0) await sleep(wait);
+      inatLastCall = Date.now();
+      const url = new URL("https://api.inaturalist.org/v1" + path);
+      Object.entries(params || {}).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+      const r = await fetch(url.toString(), { headers: { accept: "application/json" } });
+      if (r.status === 429) throw new Error("iNaturalist rate limit (429) — wait a minute");
+      if (!r.ok) throw new Error("iNaturalist HTTP " + r.status);
+      return r.json();
+    }
+
+    // Real, community-verified photos of living organisms with open licences. Null when nothing suitable.
+    async function findInatPhoto(scientificName, englishName) {
+      const names = [scientificName, englishName].map((t) => String(t || "").trim()).filter(Boolean);
+      let taxon = null;
+      for (const q of names) {
+        const d = await inatGet("/taxa", { q, rank: "species", is_active: "true", per_page: "5", locale: "en" });
+        const hits = Array.isArray(d.results) ? d.results : [];
+        const want = normMatch(q);
+        taxon =
+          hits.find((x) => normMatch(x.name) === want || normMatch(x.preferred_common_name) === want) ||
+          (q === scientificName ? null : hits[0]) ||
+          null;
+        if (taxon) break;
+      }
+      if (!taxon) return null;
+      if (taxon.extinct) return { extinct: true };
+
+      const base = {
+        taxon_id: String(taxon.id),
+        quality_grade: "research",
+        photos: "true",
+        photo_license: "cc0,cc-by,cc-by-sa",
+        order_by: "votes",
+        per_page: "12",
+        license_display: "true"
+      };
+      let obs = [];
+      for (const extra of [{ captive: "false" }, {}]) {
+        const d = await inatGet("/observations", { ...base, ...extra });
+        obs = (Array.isArray(d.results) ? d.results : []).filter((o) => o.photos && o.photos.length && o.photos[0].url);
+        if (obs.length) break;
+      }
+      const usable = obs
+        .map((o) => ({ o, ph: o.photos[0] }))
+        .filter(({ ph }) => {
+          const dim = ph.original_dimensions;
+          return /\.(jpe?g)$/i.test(String(ph.url).split("?")[0]) && (!dim || dim.width >= 600);
+        })
+        .slice(0, 6);
+      if (!usable.length) return null;
+      const { ph } = usable[Math.floor(Math.random() * usable.length)];
+      const url = String(ph.url).replace("/square.", "/large.");
+      if (!isSafeImageUrl(url)) return null;
+      const attr = String(ph.attribution || "").replace(/\s+/g, " ").slice(0, 120);
+      return {
+        image: { url, credit: `Photo: ${attr || "iNaturalist contributor"} · via iNaturalist`, source: "inaturalist" },
+        via: "iNaturalist"
+      };
+    }
+
+    // iNaturalist first; Wikipedia only when iNaturalist has nothing or is unreachable.
+    async function findNaturePhoto(scientificName, englishName) {
+      let inatErr = null;
+      try {
+        const r = await findInatPhoto(scientificName, englishName);
+        if (r && r.extinct) return null; // extinct species are never used
+        if (r) return r;
+      } catch (e) {
+        inatErr = e;
+      }
+      try {
+        return await findWikipediaPhoto(scientificName, englishName);
+      } catch (e) {
+        throw inatErr ? new Error(`iNaturalist: ${inatErr.message}; Wikipedia: ${e.message}`) : e;
+      }
     }
 
     /* ---------- Gemini suggestions ---------- */
@@ -5190,7 +5253,7 @@ Create ${count} ${difficulty}-difficulty items. Theme: ${vibe}.
 ${langRule}
 
 Rules:
-- Only REAL species that have their own English Wikipedia article with a photo. Never invent species.
+- Only REAL, currently LIVING (not extinct) species that are commonly photographed in nature, with their own English Wikipedia article. Never invent species or use extinct, prehistoric or fictional ones.
 - "scientificName" = the exact binomial name (e.g. "Monstera deliciosa"), "englishName" = the common English name, "kind" = "plant" or "animal".
 - "label" = the correct answer as shown to players (the common name, not the Latin name).
 - "distractors" = exactly 3 OTHER real species' common names in the same language as "label", of a similar look or the same group (same family / similar shape), so they are plausible but definitely different species.
@@ -5290,7 +5353,8 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         let noPicture = 0;
         let netFails = 0;
         let lastStatus = "";
-        const sourceName = kind === "movie" ? "TMDB" : "Wikipedia";
+        const usedSources = new Set();
+        const sourceName = kind === "movie" ? "TMDB" : "iNaturalist/Wikipedia";
 
         while (accepted.length < desired && attempts < 3) {
           attempts++;
@@ -5360,7 +5424,8 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
               continue;
             }
 
-            lastStatus = `✅ ${sourceName}`;
+            lastStatus = `✅ ${media.via || sourceName}`;
+            usedSources.add(media.via || sourceName);
             const q = normalizeQuestionItem(
               {
                 type: "image_guess",
@@ -5391,7 +5456,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         if (state.mode === "host") broadcastSyncedGameState();
 
         const short = accepted.length < desired ? ` Wanted ${desired}; ${noPicture} idea(s) had no suitable picture.` : "";
-        feedback("success", `✅ Added ${accepted.length} picture question(s) to "${targetTitle}" via ${sourceName}.${short}`);
+        feedback("success", `✅ Added ${accepted.length} picture question(s) to "${targetTitle}" via ${[...usedSources].join(" + ") || sourceName}.${short}`);
         showToast(`🖼️ Picture round ready: ${accepted.length} questions!`);
         render();
       } catch (err) {
@@ -5413,16 +5478,26 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
       const lines = [];
       let anyError = false;
 
-      feedback("loading", "⏳ Checking Wikipedia pictures...");
+      feedback("loading", "⏳ Checking iNaturalist...");
+      try {
+        const m = await findInatPhoto("Vulpes vulpes", "Red fox");
+        if (!m) throw new Error("reachable, but no photo returned");
+        await preloadImage(m.image.url);
+        lines.push("✅ iNaturalist: lookup and photo OK");
+      } catch (e) {
+        anyError = true;
+        lines.push("❌ iNaturalist: " + (e && e.message ? e.message : "failed") + " (Wikipedia will be used instead)");
+      }
+      feedback("loading", lines.join(" · ") + " · ⏳ Checking Wikipedia...");
       try {
         let m = null;
-        for (const [sci, eng] of [["Monstera deliciosa", "Swiss cheese plant"], ["Vulpes vulpes", "Red fox"], ["Bellis perennis", "Common daisy"]]) {
-          m = await findNaturePhoto(sci, eng);
+        for (const [sci, eng] of [["Vulpes vulpes", "Red fox"], ["Bellis perennis", "Common daisy"], ["Monstera deliciosa", "Swiss cheese plant"]]) {
+          m = await findWikipediaPhoto(sci, eng);
           if (m) break;
         }
-        if (!m) throw new Error("Wikipedia answered, but no usable free photo was found for 3 test species");
+        if (!m) throw new Error("answered, but no usable photo found for 3 test species");
         await preloadImage(m.image.url);
-        lines.push("✅ Wikipedia: lookup and picture OK");
+        lines.push("✅ Wikipedia: lookup and photo OK");
       } catch (e) {
         anyError = true;
         lines.push("❌ Wikipedia: " + (e && e.message ? e.message : "failed"));
