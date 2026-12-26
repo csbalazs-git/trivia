@@ -5243,16 +5243,39 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       const want = normMatch(needle);
       const pages = ((d && d.query && d.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
       const good = [];
+      if (!pages.length) diagNote(via + ": search found 0 files");
       for (const pg of pages) {
         const file = String(pg.title || "").replace(/^File:/i, "");
         const inf = pg.imageinfo && pg.imageinfo[0];
-        if (!inf || !inf.thumburl) continue;
+        if (!inf || !inf.thumburl) {
+          diagNote(via + ": no file info");
+          continue;
+        }
         const n = normMatch(file);
-        if (!/\.jpe?g$/i.test(file) || !n.includes(want)) continue;
-        if (nameWords && !nameWords.test(n)) continue;
-        if (LIGHT_BAD_PHOTO_NAME.test(file)) continue;
-        if (inf.width < 1400 || inf.width / Math.max(1, inf.height) < 1.25) continue;
-        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) continue;
+        if (!/\.jpe?g$/i.test(file)) {
+          diagNote(via + ": not jpg");
+          continue;
+        }
+        if (!n.includes(want)) {
+          diagNote(via + ": name differs");
+          continue;
+        }
+        if (nameWords && !nameWords.test(n)) {
+          diagNote(via + ": name lacks keyword");
+          continue;
+        }
+        if (LIGHT_BAD_PHOTO_NAME.test(file)) {
+          diagNote(via + ": drawing/map name");
+          continue;
+        }
+        if (inf.width < 1400 || inf.width / Math.max(1, inf.height) < 1.25) {
+          diagNote(via + ": too small/portrait");
+          continue;
+        }
+        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) {
+          diagNote(via + ": bad host");
+          continue;
+        }
         good.push({ file, url: inf.thumburl });
         if (good.length >= 4) break;
       }
@@ -5273,13 +5296,22 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
         .map((x) => String(x.title || ""))
         .filter((n) => /\.jpe?g$/i.test(n) && !LIGHT_BAD_PHOTO_NAME.test(n))
         .slice(0, 12);
-      if (!names.length) return null;
+      if (!names.length) {
+        diagNote("article images: none usable");
+        return null;
+      }
       const ii = await wikiApi({ action: "query", titles: names.join("|"), prop: "imageinfo", iiprop: "url|size", iiurlwidth: "960" });
       const good = [];
       for (const pg of (ii && ii.query && ii.query.pages) || []) {
         const inf = pg.imageinfo && pg.imageinfo[0];
-        if (!inf || !inf.thumburl || inf.width < 1200 || inf.width / Math.max(1, inf.height) < 1.25) continue;
-        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) continue;
+        if (!inf || !inf.thumburl || inf.width < 1200 || inf.width / Math.max(1, inf.height) < 1.25) {
+          diagNote("article images: too small/portrait");
+          continue;
+        }
+        if (!isSafeImageUrl(inf.thumburl) || !inf.thumburl.includes("/wikipedia/commons/")) {
+          diagNote("article images: bad host");
+          continue;
+        }
         good.push({ file: String(pg.title).replace(/^File:/i, ""), url: inf.thumburl });
         if (good.length >= 4) break;
       }
@@ -5707,7 +5739,8 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         }
 
         if (!accepted.length) {
-          throw new Error(`No suitable ${kind === "movie" ? "movie scenes" : "photos"} could be found. Try a different topic.`);
+          const why = Object.entries(picDiag).map(([k, v]) => `${k} ×${v}`).join(", ");
+          throw new Error(`No suitable ${kind === "movie" ? "movie scenes" : "photos"} could be found. Try a different topic.${why ? " Why: " + why : ""}`);
         }
 
         const targetTitle = addQuestionsToDecks(accepted, {
@@ -5770,8 +5803,12 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
 
       feedback("loading", lines.join(" · ") + " · ⏳ Checking city photos...");
       try {
-        const m = await findCityPhoto("Belém Tower", "Lisbon");
-        if (!m) throw new Error("answered, but no usable photo found");
+        Object.keys(picDiag).forEach((k) => delete picDiag[k]);
+        const m = await findCityPhoto("Eiffel Tower", "Paris");
+        if (!m) {
+          const why = Object.entries(picDiag).map(([k, v]) => `${k} ×${v}`).join(", ");
+          throw new Error("answered, but no usable photo found" + (why ? " — " + why : ""));
+        }
         await preloadImage(m.image.url);
         lines.push("✅ City photos: OK");
       } catch (e) {
