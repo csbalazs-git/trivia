@@ -390,7 +390,7 @@
     <!-- Footer -->
     <footer class="pt-2.5 border-t th-border flex items-center justify-between text-[10px] th-text-subtle opacity-80">
       <span id="footerThemeLabel">🪴 Monstera Greenhouse · 4 Modes</span>
-      <span>1,000 Base + 500 Speed Pts</span>
+      <span>1,000 Base + 500 Speed Pts · <span id="buildLabel"></span></span>
     </footer>
   </div>
 
@@ -1520,6 +1520,8 @@
 
     const THEME_ORDER = ["monstera", "clean", "contrast", "sakura", "espresso", "danube"];
     const STORAGE_THEME_KEY = "bfa_arena_theme_v1";
+    const APP_BUILD = "2026-12-27-b14";
+    let buildWarned = false;
     const STORAGE_TEXT_SIZE_KEY = "bfa_text_size_v1";
     const TEXT_SIZE_LEVELS = [
       { id: 0, label: "Normal", short: "A", scale: 1, previewPx: 15 },
@@ -1551,6 +1553,8 @@
 
       const foot = document.getElementById("footerThemeLabel");
       if (foot) foot.textContent = `${theme.icon} ${theme.name} · 4 Modes`;
+      const buildEl = document.getElementById("buildLabel");
+      if (buildEl) buildEl.textContent = "build " + APP_BUILD.split("-").pop();
 
       if (persist) {
         try {
@@ -5386,14 +5390,18 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
     // Real, community-verified photos of living organisms with open licences. Null when nothing suitable.
     async function findInatPhoto(scientificName, englishName) {
       const names = [scientificName, englishName].map((t) => String(t || "").trim()).filter(Boolean);
-      let taxon = null;
+      // Look the species up under BOTH names. If the scientific name and the common name point to different
+      // species (e.g. an AI mix-up between two look-alikes), reject the idea instead of showing the wrong animal.
+      const found = [];
       for (const q of names) {
         const d = await inatGet("/taxa", { q, rank: "species", is_active: "true", per_page: "5", locale: "en" });
         const hits = Array.isArray(d.results) ? d.results : [];
         const want = normMatch(q);
-        taxon = hits.find((x) => normMatch(x.name) === want || normMatch(x.preferred_common_name) === want) || null;
-        if (taxon) break;
+        const m = hits.find((x) => normMatch(x.name) === want || normMatch(x.preferred_common_name) === want) || null;
+        if (m) found.push(m);
       }
+      if (found.length > 1 && found.some((x) => x.id !== found[0].id)) return { conflict: true };
+      const taxon = found[0] || null;
       if (!taxon) return null;
       if (taxon.extinct) return { extinct: true };
 
@@ -5459,6 +5467,10 @@ Output ONLY a valid JSON array with no extra text, using exactly this schema:
       try {
         const r = await findInatPhoto(scientificName, englishName);
         if (r && r.extinct) return null; // extinct species are never used
+        if (r && r.conflict) {
+          diagNote("species name mismatch");
+          return null;
+        }
         if (r) return r;
       } catch (e) {
         inatErr = e;
@@ -6126,6 +6138,7 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         revealInfo: state.game.phase === "reveal" ? state.game.revealInfo : null,
         revealDuration: state.revealDuration,
         revealCountdown: state.game.revealCountdown,
+        build: APP_BUILD,
         podiumLeaderboard: state.game.phase === "podium" ? state.game.podiumLeaderboard : [],
         roomMembers:
           state.game.phase === "podium"
@@ -6609,6 +6622,13 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
         : null;
       state.game.image =
         incoming.image && isSafeImageUrl(incoming.image.url) ? { url: String(incoming.image.url) } : null;
+      if (!buildWarned && ((incoming.build && incoming.build !== APP_BUILD) || (incoming.image && !state.game.image))) {
+        buildWarned = true;
+        showToast(
+          `⚠️ Your page is an older version than the host's (yours: ${APP_BUILD}, host: ${incoming.build || "older"}). Close the tab and reopen the link, or reload, so pictures show.`,
+          9000
+        );
+      }
       state.musicMode = incoming.musicMode === "all" ? "all" : "host";
       state.game.timeLeft = incoming.timeLeft;
       state.game.duration = incoming.duration;
@@ -7679,7 +7699,17 @@ Output ONLY a valid JSON array with no extra text, exactly in this shape:
     }
 
     function renderRoomMembersPanel() {
-      const members = state.game.roomMembers || [];
+      // The host reads the live roster; guests get the same list inside the synced game state.
+      const members =
+        state.mode === "host"
+          ? Object.values(state.hostEngine.roster).map((p) => ({
+              id: p.id,
+              name: p.name,
+              avatar: p.avatar,
+              isHost: !!p.isHost,
+              connected: !!p.connected
+            }))
+          : state.game.roomMembers || [];
       if (!members.length) return "";
       const here = members.filter((m) => m.connected).length;
       const left = members.length - here;
